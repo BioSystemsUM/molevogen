@@ -20,8 +20,8 @@ preprocessing:
 
 # Dataset paths
 dataset: test_small
-trainPath: /home/malves/molevogen/data/test/train_small.smiles
-validationPath: /home/malves/molevogen/data/test/eval_small.smiles
+trainPath: data/test/train_small.smiles
+validationPath: data/test/eval_small.smiles
 
 # Training hyperparameters
 trainConfigs:

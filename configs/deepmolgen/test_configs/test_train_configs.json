@@ -16,8 +16,8 @@
 	},
 	
 	"dataset":"guacamol",
-	"trainPath":"/home/malves/molevogen/data/guacamol/guacamol_v1_train.smiles",
-	"validationPath":"/home/malves/molevogen/data/guacamol/guacamol_v1_test.smiles",
+	"trainPath":"data/guacamol/guacamol_v1_train.smiles",
+	"validationPath":"data/guacamol/guacamol_v1_test.smiles",
     "trainConfigs":{"metrics":[{"reconstructionMetric": 10}, 
 								{"samplingMetric": 10}, 
 								{"checkpointSave": 1}

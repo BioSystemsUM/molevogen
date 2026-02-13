@@ -19,15 +19,15 @@ preprocessing:
 
 # Dataset paths
 dataset: test_small
-trainPath: /home/malves/molevogen/data/test/train_small.smiles
-validationPath: /home/malves/molevogen/data/test/eval_small.smiles
+trainPath: data/test/train_small.smiles
+validationPath: data/test/eval_small.smiles
 
 # Training hyperparameters
 trainConfigs:
   metrics:
     - reconstructionMetric: 5 # Reconstruction loss every 5 epochs
     - samplingMetric: 5 # Sample molecules every 5 epochs
-    - checkpointSave: 5 # Save checkpoint every 5 epoch 
+    - checkpointSave: 5 # Save checkpoint every 5 epoch
   teacher: false # Teacher forcing disabled
   latAnneal: true # KL annealing enabled
   epochs: 21 # Total training epochs
