@@ -178,11 +178,28 @@ def newTrain(configs):
     smUtils.saveObj(modelConfigs, configs["resultsDir"]+"modelConfigs")
 
     model_class = get_model_class(configs["model"])
-    print(f"DEBUG: Creating model: {model_class.__name__}")
-    print(f"DEBUG: Model class module: {model_class.__module__}")
+    print(f"DEBUG: get_model_class returned: {model_class}")
+    print(f"DEBUG: Model class __name__: {model_class.__name__}")
+    print(f"DEBUG: Model class __module__: {model_class.__module__}")
     print(f"DEBUG: Model class type: {type(model_class)}")
+    try:
+        print("DEBUG model in configs:", configs.get("model"))
+    except Exception as e:
+        print("DEBUG model in configs:", configs.get("model"))
+        print("DEBUG model passed to createModel:", model_name)
+        print("DEBUG created model class:", mModel.__class__.__name__)
+    print(
+        f"DEBUG: Is it mosesVAE from registry? {model_class is MODELS_REGISTRY['mosesVAE']}")
     print(
         f"DEBUG: Available models in registry: {list(MODELS_REGISTRY.keys())}")
+    print(f"DEBUG: Requested model: '{configs['model']}'")
+
+    # Check what's actually in the registry for mosesVAE
+    actual_mosesVAE = MODELS_REGISTRY['mosesVAE']
+    print(f"DEBUG: Registry mosesVAE class: {actual_mosesVAE}")
+    print(f"DEBUG: Registry mosesVAE __name__: {actual_mosesVAE.__name__}")
+    print(f"DEBUG: Are they the same object? {model_class is actual_mosesVAE}")
+
     print(f"DEBUG: Requested model: '{configs['model']}'")
 
     mModel = model_class(batchSize=batchSize,
@@ -211,8 +228,11 @@ def newTrain(configs):
 
     print(f"DEBUG: X_train: {x_train_info}, Y_train: {y_train_info}")
     print(f"DEBUG: X_eval: {x_eval_info}, Y_eval: {y_eval_info}")
-    print(
-        f"DEBUG: Data shapes - X_eval: {X_eval.shape}, Y_eval: {Y_eval.shape}")
+
+    # Check what type of data we have
+    if isinstance(X_train, list) and len(X_train) > 0:
+        print(
+            f"DEBUG: X_train[0] type: {type(X_train[0])}, sample: {X_train[0][:50] if hasattr(X_train[0], '__getitem__') else X_train[0]}")
 
     # PASS TRAINING DATA TO MODEL FOR METRICS
     mModel.listMOLStrain = listMOLStrain  # Store full training set in model
