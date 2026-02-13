@@ -153,6 +153,33 @@ class SELFIESnotation(baseNotation):
         return processedList
 
     def fromSMILES(self, listSMILES):
+        results = []
+        skipped_count = 0
+        for i, s in enumerate(listSMILES):
+            try:
+                selfies_str = self._fromSMILESsingle(s)
+                if self.tokenizerFlag:
+                    results.append(self.tokenize(selfies_str))
+                else:
+                    results.append(selfies_str)
+            except selfies.exceptions.EncoderError as e:
+                # Skip molecules that violate SELFIES semantic constraints
+                skipped_count += 1
+                if skipped_count <= 10:  # Only print first 10 to avoid spam
+                    print(
+                        f"  Warning: Skipping SMILES {i} (SELFIES encoding failed): {s[:50]}...")
+
+        if skipped_count > 10:
+            print(
+                f"  ... (suppressed {skipped_count - 10} more SELFIES encoding errors)")
+        if skipped_count > 0:
+            print(
+                f"Total skipped: {skipped_count}/{len(listSMILES)} molecules due to SELFIES constraints")
+
+        return results
+
+    def _fromSMILES_old(self, listSMILES):
+        """Legacy version without error handling"""
         if self.tokenizerFlag:
             # Return tokenized lists when tokenizerFlag is True
             return [self.tokenize(self._fromSMILESsingle(s)) for s in listSMILES]

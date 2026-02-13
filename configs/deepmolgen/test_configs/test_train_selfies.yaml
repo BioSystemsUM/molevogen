@@ -34,6 +34,8 @@ trainConfigs:
   batchSize: 512 # Batch size
 
 # Hardware configuration
-gpu: 3 # GPU device ID
+# Single GPU: use integer, e.g., gpu: 3
+# Multi-GPU: use list, e.g., gpu: [2, 3] for DataParallel on 2 GPUs
+gpu: 0 
 threads: 80 # CPU threads for data loading
 docker: false # Not running in Docker

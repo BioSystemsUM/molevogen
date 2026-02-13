@@ -32,10 +32,12 @@ trainConfigs:
     # Dict syntax: {metricName: epochTrigger} or {metricName: {param: value, ...}}
   teacher: false # Teacher forcing disabled
   latAnneal: true # KL annealing enabled
-  epochs: 6 # Total training epochs
+  epochs: 11 # Total training epochs
   batchSize: 512 # Batch size
 
 # Hardware configuration
-gpu: 3 # GPU device ID
+# Single GPU: use integer, e.g., gpu: 3
+# Multi-GPU: use list, e.g., gpu: [2, 3] for DataParallel on 2 GPUs
+gpu: [2, 3] # Use GPUs 2 and 3 with DataParallel
 threads: 80 # CPU threads for data loading
 docker: false # Not running in Docker

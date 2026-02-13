@@ -267,9 +267,55 @@ def getBaseParams(configPath=""):
 
     ## Set GPU ##
     os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(configs["gpu"])
+
+    # Support both single GPU (int) and multi-GPU (list)
+    gpu_config = configs["gpu"]
+    if isinstance(gpu_config, list):
+        # Multiple GPUs: Don't hide other GPUs, use physical IDs directly
+        # NCCL environment variables for better multi-GPU stability
+        os.environ["NCCL_DEBUG"] = "INFO"     # Enable debug output
+        # Disable peer-to-peer, use host memory
+        os.environ["NCCL_P2P_DISABLE"] = "1"
+        os.environ["NCCL_IB_DISABLE"] = "1"   # Disable InfiniBand
+        os.environ["NCCL_SHM_DISABLE"] = "1"  # Disable shared memory
+        print(f"NCCL settings: P2P_DISABLE=1, IB_DISABLE=1, SHM_DISABLE=1, DEBUG=INFO")
+        configs["use_multi_gpu"] = True
+        # Use physical GPU IDs directly (no remapping)
+        configs["gpu_ids"] = gpu_config
+        print(f"Multi-GPU mode: Using physical GPU IDs {gpu_config}")
+    else:
+        # Single GPU
+        os.environ["CUDA_VISIBLE_DEVICES"] = str(gpu_config)
+        configs["use_multi_gpu"] = False
+        # Will be remapped to 0 after CUDA_VISIBLE_DEVICES
+        configs["gpu_ids"] = [0]
+
     print('Cuda is available:', torch.cuda.is_available())
     print("visible devices: ", torch.cuda.device_count())
+    if configs["use_multi_gpu"]:
+        print(
+            f"Using multi-GPU training on {len(configs['gpu_ids'])} GPUs (IDs: {configs['gpu_ids']})")
+
+        # Test accessibility of specified GPUs only
+        try:
+            if torch.cuda.is_available():
+                print(f"Testing accessibility of GPUs {configs['gpu_ids']}...")
+                for gpu_id in configs['gpu_ids']:
+                    with torch.cuda.device(gpu_id):
+                        torch.cuda.empty_cache()
+                        _ = torch.zeros(1).cuda()
+                        del _
+                print(
+                    f"GPU accessibility test passed for GPUs {configs['gpu_ids']}")
+        except Exception as e:
+            print(f"\n{'='*70}")
+            print(f"CRITICAL: GPU test failed for GPUs {configs['gpu_ids']}")
+            print(f"Error: {e}")
+            print(f"{'='*70}")
+            print("\nThe specified GPUs have a persistent CUDA error.")
+            print("Try different GPUs or single-GPU mode.")
+            print(f"{'='*70}\n")
+            raise RuntimeError(f"Cannot access GPUs {configs['gpu_ids']}")
 
     ## Set max CPU threads ##
     torch.set_num_threads(configs["threads"])

@@ -317,9 +317,30 @@ class torchVAE(torchAE):
         kl_anneal = self.config["trainConfigs"]["latAnneal"]
         epochs = self.config["trainConfigs"]["epochs"]
 
-        if torch.cuda.is_available():
-            self.modelEncoder.cuda()
-            self.modelDecoder.cuda()
+        if torch.cuda.is_available() and self.modelEncoder is not None and self.modelDecoder is not None:
+            # Enable multi-GPU if configured
+            if self.config.get("use_multi_gpu", False):
+                gpu_ids = self.config.get("gpu_ids", None)
+                if gpu_ids and len(gpu_ids) > 0:
+                    # When CUDA_VISIBLE_DEVICES is set, PyTorch renumbers GPUs to [0, 1, 2...]
+                    # So we use remapped indices for DataParallel
+                    num_gpus = len(gpu_ids)
+                    remapped_ids = list(range(num_gpus))
+                    print(
+                        f"Using multi-GPU training with {num_gpus} GPUs (original IDs: {gpu_ids}, remapped: {remapped_ids})")
+                    self.modelEncoder = self.modelEncoder.cuda()
+                    self.modelDecoder = self.modelDecoder.cuda()
+                    self.modelEncoder = torch.nn.DataParallel(
+                        self.modelEncoder, device_ids=remapped_ids)
+                    self.modelDecoder = torch.nn.DataParallel(
+                        self.modelDecoder, device_ids=remapped_ids)
+                else:
+                    self.modelEncoder.cuda()
+                    self.modelDecoder.cuda()
+            else:
+                # Single GPU mode
+                self.modelEncoder.cuda()
+                self.modelDecoder.cuda()
 
         # Data loaders
         training_generator = DataLoader(TensorDataset(
