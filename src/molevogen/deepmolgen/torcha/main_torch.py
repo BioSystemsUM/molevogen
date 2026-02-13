@@ -159,28 +159,43 @@ def transfLearn(model, configs):
 
 
 def newTrain(configs):
+    print("\n=== DEBUG: Starting newTrain ===")
 
     batchSize = configs["batchSize"]
     evalPath = configs["validationPath"]
 
     listSMILESeval = smUtils.readSmilesFile(evalPath)
+    print(f"DEBUG: Loaded {len(listSMILESeval)} eval SMILES")
 
     ## Create Model ##
+    print("DEBUG: Loading dataset...")
     notation, lenOfMols, listMOLStrain, listMOLSeval = loadDataset(configs)
+    print(
+        f"DEBUG: Dataset loaded - {len(listMOLStrain)} train, {len(listMOLSeval)} eval molecules")
+    print(f"DEBUG: Max molecule length: {lenOfMols}")
+
     modelConfigs = [batchSize, notation, lenOfMols]
     smUtils.saveObj(modelConfigs, configs["resultsDir"]+"modelConfigs")
 
     model_class = get_model_class(configs["model"])
+    print(f"DEBUG: Creating model: {model_class.__name__}")
     mModel = model_class(batchSize=batchSize,
                          notation=notation,
                          strLength=lenOfMols,
                          configs=configs)
 
+    print("DEBUG: Calling createModel()...")
     mModel.createModel()
+    print("DEBUG: Model created successfully")
 
     ## Data ##
+    print("DEBUG: Preparing training data...")
     X_train, Y_train, X_eval, Y_eval, listSMILESeval = getData(
         mModel, listMOLStrain, listMOLSeval)
+    print(
+        f"DEBUG: Data shapes - X_train: {X_train.shape}, Y_train: {Y_train.shape}")
+    print(
+        f"DEBUG: Data shapes - X_eval: {X_eval.shape}, Y_eval: {Y_eval.shape}")
 
     # PASS TRAINING DATA TO MODEL FOR METRICS
     mModel.listMOLStrain = listMOLStrain  # Store full training set in model
@@ -188,9 +203,24 @@ def newTrain(configs):
         configs["trainPath"])  # Store original SMILES too
 
     ## Train ##
-    dicTrain, dicEvals = mModel.train(
-        X_train, Y_train, X_eval=X_eval, Y_eval=Y_eval, SMILES_eval=listSMILESeval)
+    print(
+        f"DEBUG: Starting training for {configs['trainConfigs']['epochs']} epochs...")
+    print(f"DEBUG: Batch size: {batchSize}")
+    try:
+        dicTrain, dicEvals = mModel.train(
+            X_train, Y_train, X_eval=X_eval, Y_eval=Y_eval, SMILES_eval=listSMILESeval)
+        print("DEBUG: Training completed successfully")
+        print(
+            f"DEBUG: dicTrain keys: {list(dicTrain.keys()) if isinstance(dicTrain, dict) else type(dicTrain)}")
+        print(
+            f"DEBUG: dicEvals keys: {list(dicEvals.keys())[:5] if isinstance(dicEvals, dict) else type(dicEvals)}...")
+    except Exception as e:
+        print(f"ERROR: Training failed with exception: {e}")
+        import traceback
+        traceback.print_exc()
+        raise
 
+    print("=== DEBUG: newTrain completed ===\n")
     return mModel, dicTrain, dicEvals
 
 
@@ -282,6 +312,7 @@ def executeNotebook(results, configs):
 
 
 def mainTrain(configs):
+    print("\n=== Starting mainTrain ===")
     configs = parameters.addTrainParams(configs)
     smUtils.setSeed()
 
@@ -289,15 +320,21 @@ def mainTrain(configs):
     os.system('mkdir ' + configs["resultsDir"])
 
     ## Train new model ##
+    print("DEBUG: Calling newTrain...")
     mModel, dicTrain, dicEvals = newTrain(configs)
+    print("DEBUG: newTrain returned")
 
     ## Eval model ##
+    print("DEBUG: Evaluating model...")
     generatedMetrics, mosesReport = evalModel(mModel, configs, mosesFlag=False)
+    print("DEBUG: Evaluation completed")
 
     ## Produce training report ##
+    print("DEBUG: Generating report notebook...")
     results = {"dicTrain": dicTrain, "dicEvals": dicEvals,
                "generatedMetrics": generatedMetrics, "mosesReport": mosesReport, "configs": configs}
     executeNotebook(results, configs)
+    print("=== mainTrain completed ===\n")
 
 
 def mainTFL(configs):
