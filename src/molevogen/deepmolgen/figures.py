@@ -62,6 +62,17 @@ from .representations import smUtils
 def plotTraining(dicTrain, dicEvals=None, epoch=None):
     if dicEvals is None:
         dicEvals = {}
+
+    # Validate dicTrain structure
+    if not isinstance(dicTrain, dict):
+        print(f"Warning: dicTrain is not a dict, got {type(dicTrain)}")
+        return
+
+    if "training_loss" not in dicTrain or "validation_loss" not in dicTrain:
+        print(
+            f"Warning: dicTrain missing expected keys. Has: {list(dicTrain.keys())}")
+        return
+
     sns.set_theme(style="whitegrid")
     sns.set_context("paper", font_scale=1.5)
 

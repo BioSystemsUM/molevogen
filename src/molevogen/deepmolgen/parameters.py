@@ -17,6 +17,35 @@ script_path = os.path.abspath(__file__)
 folder_path = os.path.dirname(script_path) + "/"
 
 
+def find_project_root(start_path=None):
+    """
+    Find the project root by looking for pyproject.toml or .git directory.
+    Returns absolute path to project root.
+    """
+    if start_path is None:
+        start_path = os.getcwd()
+
+    current = os.path.abspath(start_path)
+
+    # Look for marker files that indicate project root
+    markers = ['pyproject.toml', 'setup.py', '.git', 'environment.yml']
+
+    while True:
+        # Check if any marker exists in current directory
+        if any(os.path.exists(os.path.join(current, marker)) for marker in markers):
+            return current
+
+        # Move up one directory
+        parent = os.path.dirname(current)
+
+        # Reached filesystem root
+        if parent == current:
+            # Fallback to current working directory
+            return os.getcwd()
+
+        current = parent
+
+
 def datasetPaths(dataset, basePath):
 
     if dataset == "test4":
@@ -226,6 +255,15 @@ def getBaseParams(configPath=""):
         configs["basePath"] = "/deepgen/deepmolgen/deepmolgen/"
     else:
         configs["basePath"] = folder_path
+
+    # Resolve relative paths to absolute paths based on project root
+    project_root = find_project_root()
+    if "trainPath" in configs and not os.path.isabs(configs["trainPath"]):
+        configs["trainPath"] = os.path.abspath(
+            os.path.join(project_root, configs["trainPath"]))
+    if "validationPath" in configs and not os.path.isabs(configs["validationPath"]):
+        configs["validationPath"] = os.path.abspath(
+            os.path.join(project_root, configs["validationPath"]))
 
     ## Set GPU ##
     os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
