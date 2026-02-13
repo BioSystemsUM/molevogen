@@ -1,0 +1,75 @@
+{
+	"exp_name": "chemEA",
+	
+	"model": ["mosesVAE_prior_SMILES", "mosesVAE_tfl_SMILES", "mosesAAE_prior_SMILES", "mosesAAE_tfl_SMILES", "joaoAE_prior_SMILES", "joaoAE_tfl_SMILES", 
+			  "mosesVAE_prior_SELFIES","mosesVAE_tfl_SELFIES", "mosesAAE_prior_SELFIES","mosesAAE_tfl_SELFIES"],
+	
+	
+	"modelConfigs": ["generativeModels/SMILES/VAE_prior/modelConfigs.pkl",
+					 "generativeModels/SMILES/VAE_tfl/modelConfigs.pkl",
+					 "generativeModels/SMILES/AAE_prior/modelConfigs.pkl",
+					 "generativeModels/SMILES/AAE_tfl/modelConfigs.pkl",
+					 "generativeModels/SMILES/seq2seqAE_prior/modelConfigs.pkl",
+					 "generativeModels/SMILES/seq2seqAE_tfl/modelConfigs.pkl",
+					 "generativeModels/SELFIES/VAE_prior/modelConfigs.pkl",
+					 "generativeModels/SELFIES/VAE_tfl/modelConfigs.pkl",
+					 "generativeModels/SELFIES/AAE_prior/modelConfigs.pkl",
+					 "generativeModels/SELFIES/AAE_tfl/modelConfigs.pkl"],
+	
+	"modelPath":[["generativeModels/SMILES/VAE_prior/mosesVAE_TORCH_enc_04-24_13-36-08checkpoint_30.pt",
+				  "generativeModels/SMILES/VAE_prior/mosesVAE_TORCH_dec_04-24_13-36-08checkpoint_30.pt"],
+				  
+				 ["generativeModels/SMILES/VAE_tfl/mosesVAE_TORCH_enc_04-24_13-36-08checkpoint_30_fine0checkpoint_15.pt",
+				  "generativeModels/SMILES/VAE_tfl/mosesVAE_TORCH_dec_04-24_13-36-08checkpoint_30_fine0checkpoint_15.pt"],
+				  
+				 ["generativeModels/SMILES/AAE_prior/mosesAAE_TORCH_enc_04-24_13-58-06checkpoint_30.pt",
+				  "generativeModels/SMILES/AAE_prior/mosesAAE_TORCH_dec_04-24_13-58-06checkpoint_30.pt",
+				  "generativeModels/SMILES/AAE_prior/mosesAAE_TORCH_dis_04-24_13-58-06checkpoint_30.pt"],
+				  
+				 ["generativeModels/SMILES/AAE_tfl/mosesAAE_TORCH_enc_04-24_13-58-06checkpoint_30_fine0checkpoint_7.pt",
+				  "generativeModels/SMILES/AAE_tfl/mosesAAE_TORCH_dec_04-24_13-58-06checkpoint_30_fine0checkpoint_7.pt",
+				  "generativeModels/SMILES/AAE_tfl/mosesAAE_TORCH_dis_04-24_13-58-06checkpoint_30_fine0checkpoint_7.pt"],
+				  
+				 ["generativeModels/SMILES/seq2seqAE_prior/joaoAE_TORCH_enc_04-24_14-06-52checkpoint_30.pt",
+				  "generativeModels/SMILES/seq2seqAE_prior/joaoAE_TORCH_dec_04-24_14-06-52checkpoint_30.pt"],
+				  
+				 ["generativeModels/SMILES/seq2seqAE_tfl/joaoAE_TORCH_enc_04-24_14-06-52checkpoint_30_fine0checkpoint_10.pt",
+				  "generativeModels/SMILES/seq2seqAE_tfl/joaoAE_TORCH_dec_04-24_14-06-52checkpoint_30_fine0checkpoint_10.pt"],
+				  
+				 ["generativeModels/SELFIES/VAE_prior/mosesVAE_TORCH_enc_04-26_14-57-19checkpoint_20.pt",
+				  "generativeModels/SELFIES/VAE_prior/mosesVAE_TORCH_dec_04-26_14-57-19checkpoint_20.pt"],
+				  
+				 ["generativeModels/SELFIES/VAE_tfl/mosesVAE_TORCH_enc_04-26_14-57-19checkpoint_20_fine0checkpoint_24.pt",
+				  "generativeModels/SELFIES/VAE_tfl/mosesVAE_TORCH_dec_04-26_14-57-19checkpoint_20_fine0checkpoint_24.pt"],
+				  
+				 ["generativeModels/SELFIES/AAE_prior/mosesAAE_TORCH_enc_04-24_13-55-58checkpoint_20.pt",
+				  "generativeModels/SELFIES/AAE_prior/mosesAAE_TORCH_dec_04-24_13-55-58checkpoint_20.pt",
+				  "generativeModels/SELFIES/AAE_prior/mosesAAE_TORCH_dis_04-24_13-55-58checkpoint_20.pt"],
+
+				 ["generativeModels/SELFIES/AAE_tfl/mosesAAE_TORCH_enc_04-24_13-55-58checkpoint_20_fine0checkpoint_6.pt",
+				  "generativeModels/SELFIES/AAE_tfl/mosesAAE_TORCH_dec_04-24_13-55-58checkpoint_20_fine0checkpoint_6.pt",
+				  "generativeModels/SELFIES/AAE_tfl/mosesAAE_TORCH_dis_04-24_13-55-58checkpoint_20_fine0checkpoint_6.pt"]],
+
+
+	"toxModelWeightsPath": "predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5",
+	"toxModelJsonPath": "predictiveModels/tox21MultiDNNModel/model.json",
+	
+	"svmSweet":"predictiveModels/modelSVM.sav",
+	"rfSweet":"predictiveModels/modelRF.sav",
+	"dnnSweet":"predictiveModels/modelDNN.h5",
+	
+	"ensembleSweet":"predictiveModels/sweetEnsemble/",
+	
+	"init_pop_path":"data/moses_test_SMILES.smi",
+	"init_pop_size":100,
+	"dimensions":128,
+	
+	"case":["evolveSweet", "directSample"],
+	"generations":2,
+	"algorithm":"NSGAIII",
+	"repeats":2,
+	"sampleQuantity":512,
+	
+	"docker":true,
+	"resultsPath":"generatedMols/"
+}

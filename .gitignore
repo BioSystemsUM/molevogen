@@ -1,0 +1,147 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb_temp
+
+# IPython
+profile_default/
+ipython_config.py
+
+# pyenv
+.python-version
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+molevogen_env/
+deepgen_env/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# PyCharm
+.idea/
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# Data files (ignore data content but keep folder structure)
+# Use .gitkeep files in folders you want to track
+data/**/*
+!data/**/.gitkeep
+!data/test/
+data/test/*
+!data/test/.gitkeep
+*.smi
+*.csv
+*.tsv
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+
+# Results and outputs 
+**/results/
+**/outputs/
+**/runs/
+**/logs/
+*.log
+**/checkpoints/
+**/saved_models/
+**/models/
+
+# Molecular files
+*.mol
+*.sdf
+*.pdb
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Model weights
+*.pt
+*.pth
+*.ckpt
+*.weights
+
+# TensorBoard
+events.out.tfevents.*
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Large files that shouldn't be in git
+*.tar
+*.tar.gz
+*.zip
+*.gz
+
+
+# Specific to this project
+src/molevogen.egg-info/
+deepgen_env.yml.backup
+environment_working.yml
+requirements_working.txt
+test_*.py
+

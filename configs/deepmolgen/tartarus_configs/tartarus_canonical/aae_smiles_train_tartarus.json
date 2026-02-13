@@ -1,0 +1,27 @@
+{
+	"task":"mainTrain",
+
+	"model":"mosesAAE",
+	"notation":"SMILESnotation",
+	"vocabFromTraining":true,
+	
+	"dataset":"tartarus_canonical",
+    "trainConfigs":{"metrics":["reconstructionEvery5", 
+								"samplingEvery5", 
+								"smoothnessEvery5", 
+								"checkpointEveryEpoch", 
+								"molecularPropertiesEvery5", 
+								"chemicalSpaceUMAPStableEvery10", 
+								"latentSpaceEvery10",
+                                "generationQualityEvery5"
+                            ],
+					"teacher":false,
+					"latAnneal":false,
+					"epochs":130,
+					"batchSize":512,
+					"pre_train":0},
+	
+	"gpu":4,
+	"threads":32,
+	"docker":false
+}

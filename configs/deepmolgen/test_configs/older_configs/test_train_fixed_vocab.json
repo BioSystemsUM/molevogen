@@ -1,0 +1,36 @@
+{
+	"task": "mainTrain",
+	"model": "mosesVAE",
+	"notation": "SMILESnotation",
+	
+	"tokenization": {
+		"method": "fixed_vocab"
+	},
+	
+	"preprocessing": {
+		"padding": true,
+		"canonicalize": false,
+		"remove_stereochemistry": false,
+		"filter_invalid": true
+	},
+	
+	"dataset": "guacamol",
+	"trainPath": "/home/malves/molevogen/data/guacamol/guacamol_v1_train.smiles",
+	"validationPath": "/home/malves/molevogen/data/guacamol/guacamol_v1_test.smiles",
+	
+	"trainConfigs": {
+		"metrics": [
+			"reconstructionEvery10", 
+			"samplingEvery10", 
+			"checkpointEveryEpoch"
+		],
+		"teacher": false,
+		"latAnneal": true,
+		"epochs": 21,
+		"batchSize": 512
+	},
+	
+	"gpu": 3,
+	"threads": 80,
+	"docker": false
+}

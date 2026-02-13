@@ -1,0 +1,53 @@
+{
+	"exp_name": "chemEA",
+	
+	"model": ["mosesVAE_prior", "mosesVAE_tfl", "mosesAAE_prior", "mosesAAE_tfl", "joaoAE_prior", "joaoAE_tfl"],
+	
+	
+	"modelConfigs": ["generativeModels/SMILES/VAE_prior/modelConfigs.pkl",
+					 "generativeModels/SMILES/VAE_tfl/modelConfigs.pkl",
+					 "generativeModels/SMILES/AAE_prior/modelConfigs.pkl",
+					 "generativeModels/SMILES/AAE_tfl/modelConfigs.pkl",
+					 "generativeModels/SMILES/seq2seqAE_prior/modelConfigs.pkl",
+					 "generativeModels/SMILES/seq2seqAE_tfl/modelConfigs.pkl"],
+	
+	"modelPath":[["generativeModels/SMILES/VAE_prior/mosesVAE_TORCH_enc_04-24_13-36-08checkpoint_30.pt",
+				  "generativeModels/SMILES/VAE_prior/mosesVAE_TORCH_dec_04-24_13-36-08checkpoint_30.pt"],
+				  
+				 ["generativeModels/SMILES/VAE_tfl/mosesVAE_TORCH_enc_04-24_13-36-08checkpoint_30_fine0checkpoint_15.pt",
+				  "generativeModels/SMILES/VAE_tfl/mosesVAE_TORCH_dec_04-24_13-36-08checkpoint_30_fine0checkpoint_15.pt"],
+				  
+				  
+				  ["generativeModels/SMILES/AAE_prior/mosesAAE_TORCH_enc_04-24_13-58-06checkpoint_30.pt",
+				  "generativeModels/SMILES/AAE_prior/mosesAAE_TORCH_dec_04-24_13-58-06checkpoint_30.pt",
+				  "generativeModels/SMILES/AAE_prior/mosesAAE_TORCH_dis_04-24_13-58-06checkpoint_30.pt"],
+				  
+				 ["generativeModels/SMILES/AAE_tfl/mosesAAE_TORCH_enc_04-24_13-58-06checkpoint_30_fine0checkpoint_7.pt",
+				  "generativeModels/SMILES/AAE_tfl/mosesAAE_TORCH_dec_04-24_13-58-06checkpoint_30_fine0checkpoint_7.pt",
+				  "generativeModels/SMILES/AAE_tfl/mosesAAE_TORCH_dis_04-24_13-58-06checkpoint_30_fine0checkpoint_7.pt"],
+				  
+				  
+				  ["generativeModels/SMILES/seq2seqAE_prior/joaoAE_TORCH_enc_04-24_14-06-52checkpoint_30.pt",
+				  "generativeModels/SMILES/seq2seqAE_prior/joaoAE_TORCH_dec_04-24_14-06-52checkpoint_30.pt"],
+				  
+				 ["generativeModels/SMILES/seq2seqAE_tfl/joaoAE_TORCH_enc_04-24_14-06-52checkpoint_30_fine0checkpoint_10.pt",
+				  "generativeModels/SMILES/seq2seqAE_tfl/joaoAE_TORCH_dec_04-24_14-06-52checkpoint_30_fine0checkpoint_10.pt"]],
+
+
+	"toxModelWeightsPath": "predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5",
+	"toxModelJsonPath": "predictiveModels/tox21MultiDNNModel/model.json",
+	
+	"svmDRD2":"predictiveModels/drd2SVM.pkl",
+	
+	"init_pop_path":"data/moses_test_SMILES.smi",
+	"init_pop_size":100,
+	"dimensions":128,
+	
+	"case":["caseSimpleQED"],
+	"generations":250,
+	"algorithm":"NSGAIII",
+	"repeats":30,
+	
+	"docker":true,
+	"resultsPath":"generatedMols/"
+}

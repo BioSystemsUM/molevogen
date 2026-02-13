@@ -1,0 +1,35 @@
+{
+	"exp_name": "chemEA",
+	
+	"model": ["jAE_prior", "jAE_tfl"],
+	
+	
+	"modelConfigs": ["generativeModels/jAE/modelConfigs.pkl",
+					 "generativeModels/jAE_tfl/modelConfigs.pkl"],
+	
+	"modelPath":[["generativeModels/jAE/joaoAE_TORCH_enc_05-27_16-23-25checkpoint_40.pt",
+				  "generativeModels/jAE/joaoAE_TORCH_dec_05-27_16-23-25checkpoint_40.pt"],
+				  
+				 ["generativeModels/jAE_tfl/joaoAE_TORCH_enc_05-27_16-23-25_fine0checkpoint_9.pt",
+				  "generativeModels/jAE_tfl/joaoAE_TORCH_dec_05-27_16-23-25_fine0checkpoint_9.pt"]],
+
+
+	"toxModelWeightsPath": "predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5",
+	"toxModelJsonPath": "predictiveModels/tox21MultiDNNModel/model.json",
+	
+	"svmSweet":"predictiveModels/modelSVM.sav",
+	"rfSweet":"predictiveModels/modelRF.sav",
+	"dnnSweet":"predictiveModels/modelDNN.h5",
+	
+	"init_pop_path":"data/moses_test_SMILES.smi",
+	"init_pop_size":100,
+	"dimensions":128,
+	
+	"case":["evolveSweet", "directSample"],
+	"generations":500,
+	"algorithm":"NSGAIII",
+	"repeats":100,
+	"sampleQuantity":10240,
+	
+	"resultsPath":"generatedMols/"
+}

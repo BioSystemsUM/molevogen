@@ -1,0 +1,28 @@
+{
+    "task":"mainTrain",
+
+    "model":"mosesAAE",
+    "notation":"SELFIESnotation",
+    "vocabFromTraining":true,
+
+    "dataset":"guacamol",
+    "trainPath":"data/guacamol/guacamol_train.smi",
+    "validationPath":"data/guacamol/guacamol_test.smi",
+    "trainConfigs":{"metrics":[{"reconstructionMetric": 5}, 
+								{"samplingMetric": 5}, 
+								"smoothnessEvery5", 
+								{"checkpointSave": 1}, 
+								"molecularPropertiesEvery5", 
+								"chemicalSpaceUMAPStableEvery10", 
+								"latentSpaceEvery10",
+                                "generationQualityEvery5"
+                            ],
+                    "teacher":false,
+                    "latAnneal":false,
+                    "epochs":130,
+                    "batchSize":512,
+                    "pre_train":0}, 
+    "gpu":6,
+    "threads":40,
+    "docker":false
+}

@@ -1,0 +1,49 @@
+[MASTER]
+# Add directories to the Python path
+init-hook='import sys; sys.path.append("src")'
+
+# Specify a score threshold to be exceeded before program exits with error
+fail-under=7.0
+
+# Use multiple processes to speed up Pylint
+jobs=4
+
+[MESSAGES CONTROL]
+# Disable specific messages for C-extension modules
+disable=
+    E1101,  # no-member (common with RDKit, PyTorch, NumPy C-extensions)
+    E1102,  # not-callable (PyTorch modules are callable but may not be recognized)
+    E1136,  # unsubscriptable-object
+    E1137,  # unsupported-assignment-operation
+    C0103,  # invalid-name (for short variable names common in ML/chemistry)
+    R0913,  # too-many-arguments
+    R0914,  # too-many-locals
+    R0915,  # too-many-statements
+    W0212,  # protected-access (sometimes needed for internal APIs)
+    C0301,  # line-too-long (handled by black)
+    C0114,  # missing-module-docstring
+    C0115,  # missing-class-docstring
+    C0116,  # missing-function-docstring
+
+[BASIC]
+# Good variable names which should always be accepted
+good-names=i,j,k,x,y,z,X,Y,Z,h,w,f,lr,fn,_,T
+
+[TYPECHECK]
+# List of members which are generated dynamically by C-extensions
+generated-members=torch.*,rdkit.*,rdkit.Chem.*,numpy.*,cv2.*
+
+# List of module names for which member attributes should not be checked
+ignored-modules=torch,rdkit,rdkit.Chem,rdkit.Chem.AllChem,rdkit.Chem.Draw,cv2,PIL
+
+# List of classes names for which member attributes should not be checked
+ignored-classes=torch.Tensor,rdkit.Chem.rdchem.Mol,torch.nn.Module
+
+[FORMAT]
+max-line-length=100
+
+[DESIGN]
+max-attributes=15
+max-branches=15
+max-locals=20
+max-statements=60

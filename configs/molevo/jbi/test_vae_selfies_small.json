@@ -1,0 +1,30 @@
+{
+	"exp_name": "chemEA",
+	
+	"model": ["mosesVAE_prior_SELFIES"],
+	
+	"modelConfigs": ["generativeModels/tartarus/vae_selfies/modelConfigs.pkl"],
+	
+	"modelPath":[["generativeModels/tartarus/vae_selfies/epoch_107/mosesVAE_TORCH_enc_2025-10-11_14-09-21checkpoint_107.pt",
+					"generativeModels/tartarus/vae_selfies/epoch_107/mosesVAE_TORCH_dec_2025-10-11_14-09-21checkpoint_107.pt"]],
+
+					
+	
+	"init_pop_path":"data/best_4lde.smi",
+	"init_pop_type":"fill", 
+	"init_pop_size":500,
+	"dimensions":128,
+	
+	"case":"evolveTartarusFilter",
+	"generations":10,
+	"repeats":1,
+	"algorithm":"NSGAII",
+	"multiObjective":true,
+
+	"receptor":"4lde",
+	
+	"docker": false,
+	"gpu": 1,
+	"threads":80,
+	"resultsPath":"generatedMols/"
+}

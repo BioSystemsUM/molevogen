@@ -1,0 +1,18 @@
+{
+	"task":"mainTFL",
+	
+	"model":"mosesVAE",
+	"notation":"SELFIESnotation",
+	"name":"checkpoint_20",
+	"timetrained":"04-26_14-57-19",
+	
+	"transferLearn":[["data/newsweeteners_padded.smi", 30]],
+	
+	"trainConfigs":{"metrics":["finetuneMetric", "checkpointSave", "sweetnessMetric"],
+					"teacher":false,
+					"latAnneal":false},
+	
+	"gpu":0,
+	"threads":3,
+	"docker":true
+}

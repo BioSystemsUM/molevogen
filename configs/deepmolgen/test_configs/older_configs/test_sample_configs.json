@@ -1,0 +1,15 @@
+{
+	"task":"mainSample",
+	
+	"model":"mosesVAE",
+	"notation":"SELFIESnotation",
+	"name":"checkpoint_30",
+	"timetrained":"04-12_17-37-10",
+	
+	"generatedQuantity":2048,
+	"outfile":"TEST",
+	
+	"gpu":0,
+	"threads":2,
+	"docker":false
+}

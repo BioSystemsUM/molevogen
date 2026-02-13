@@ -1,0 +1,32 @@
+{
+	"exp_name": "chemEA",
+	
+	"model": ["mosesVAE_prior_SELFIES","mosesVAE_tfl_latest_SELFIES"],
+	
+	
+	"modelConfigs": ["generativeModels/SELFIES/VAE_prior/modelConfigs.pkl",
+					 "generativeModels/SELFIES/VAE_tfl_latest/modelConfigs.pkl"],
+	
+	"modelPath":[["generativeModels/SELFIES/VAE_prior/mosesVAE_TORCH_enc_04-26_14-57-19checkpoint_20.pt",
+				  "generativeModels/SELFIES/VAE_prior/mosesVAE_TORCH_dec_04-26_14-57-19checkpoint_20.pt"],
+				  
+				  ["generativeModels/SELFIES/VAE_tfl_latest/mosesVAE_TORCH_enc_04-26_14-57-19checkpoint_20_fine0checkpoint_30.pt",
+				   "generativeModels/SELFIES/VAE_tfl_latest/mosesVAE_TORCH_dec_04-26_14-57-19checkpoint_20_fine0checkpoint_30.pt"]],
+
+
+	"toxModelWeightsPath": "predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5",
+	"toxModelJsonPath": "predictiveModels/tox21MultiDNNModel/model.json",
+	
+	"init_pop_path":"data/latestdata_clustered_padded_dict.pkl",
+	"init_pop_size":100,
+	"dimensions":128,
+	
+	"case":["evolveSweet", "directSample"],
+	"generations":500,
+	"algorithm":"NSGAIII",
+	"repeats":100,
+	"sampleQuantity":40960,
+	
+	"docker":true,
+	"resultsPath":"generatedMols/"
+}

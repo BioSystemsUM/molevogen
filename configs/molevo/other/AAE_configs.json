@@ -1,0 +1,37 @@
+{
+	"exp_name": "chemEA",
+	
+	"model": ["mosesAAE_prior", "mosesAAE_tfl"],
+	
+	
+	"modelConfigs": ["generativeModels/AAE/modelConfigs.pkl",
+					 "generativeModels/AAE_tfl/modelConfigs.pkl"],
+	
+	"modelPath":[["generativeModels/AAE/mosesAAE_TORCH_enc_05-27_17-49-31checkpoint_30.pt",
+				  "generativeModels/AAE/mosesAAE_TORCH_dec_05-27_17-49-31checkpoint_30.pt",
+				  "generativeModels/AAE/mosesAAE_TORCH_dis_05-27_17-49-31checkpoint_30.pt"],
+				  
+				 ["generativeModels/AAE_tfl/mosesAAE_TORCH_enc_05-27_17-49-31_fine0checkpoint_5.pt",
+				  "generativeModels/AAE_tfl/mosesAAE_TORCH_dec_05-27_17-49-31_fine0checkpoint_5.pt",
+				  "generativeModels/AAE_tfl/mosesAAE_TORCH_dis_05-27_17-49-31_fine0checkpoint_5.pt"]],
+
+
+	"toxModelWeightsPath": "predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5",
+	"toxModelJsonPath": "predictiveModels/tox21MultiDNNModel/model.json",
+	
+	"svmSweet":"predictiveModels/modelSVM.sav",
+	"rfSweet":"predictiveModels/modelRF.sav",
+	"dnnSweet":"predictiveModels/modelDNN.h5",
+	
+	"init_pop_path":"data/moses_test_SMILES.smi",
+	"init_pop_size":100,
+	"dimensions":128,
+	
+	"case":["evolveSweet", "directSample"],
+	"generations":500,
+	"algorithm":"NSGAIII",
+	"repeats":100,
+	"sampleQuantity":10240,
+	
+	"resultsPath":"generatedMols/"
+}

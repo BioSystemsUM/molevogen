@@ -1,0 +1,230 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "molevogen"
+version = "0.1.0"
+description = "Molecular Evolution and Generation Toolkit combining deep learning and evolutionary algorithms"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    {name = "Your Name", email = "your.email@example.com"}
+]
+keywords = [
+    "molecular-generation",
+    "deep-learning",
+    "evolutionary-algorithms",
+    "cheminformatics",
+    "drug-discovery",
+    "generative-models"
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+]
+
+# Core dependencies (pip-installable only)
+# Note: RDKit and PyTorch with CUDA require conda installation
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "scipy>=1.13",
+    "matplotlib>=3.9",
+    "seaborn>=0.13",
+    "scikit-learn>=1.5",
+    "tqdm>=4.66",
+    "pyyaml>=6.0",
+    "requests>=2.31",
+    "pillow>=10.1",
+    "h5py>=3.10",
+    "networkx>=3.3",
+    "beautifulsoup4>=4.12",
+    "click>=8.1",
+]
+
+[project.optional-dependencies]
+# Chemistry dependencies (some require conda)
+chem = [
+    "selfies>=2.1.1",
+    "deepsmiles>=2.0.1",
+    "smilespe>=0.0.3",
+]
+
+# Deep learning utilities (requires PyTorch via conda)
+deeplearning = [
+    "tensorboard>=2.15.0",
+    "fcd-torch>=1.0.7",
+]
+
+# Evolutionary algorithms and optimization
+optimization = [
+    "inspyred>=1.0.2",
+    "jmetalpy>=1.7.0",
+    "deap>=1.4.1",
+]
+
+# Probabilistic models and additional tools
+models = [
+    "pomegranate>=1.0.0",
+    "gensim>=4.3.2",
+    "statsmodels>=0.14.0",
+]
+
+# Data processing
+data = [
+    "dask>=2023.11",
+    "distributed>=2023.11",
+    "joblib>=1.3",
+    "numba>=0.58",
+    "cloudpickle>=3.0",
+]
+
+# Visualization
+viz = [
+    "plotly>=5.18",
+]
+
+# Development tools
+dev = [
+    "pytest>=8.1",
+    "pytest-cov>=4.1",
+    "black>=24",
+    "pylint>=3.0",
+    "isort>=5.12",
+    "debugpy>=1.8",
+    "jupyter>=1.0",
+    "jupyterlab>=4.1",
+    "notebook>=7.0",
+    "ipykernel>=6.26",
+    "ipython>=8.25",
+    "ipywidgets>=8.1",
+]
+
+# All extras combined
+all = [
+    "molevogen[chem,deeplearning,optimization,models,data,viz]",
+]
+
+# All including development tools
+full = [
+    "molevogen[all,dev]",
+]
+
+[project.urls]
+
+[tool.setuptools]
+zip-safe = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["molevogen*"]
+exclude = ["tests*", "docs*"]
+
+[tool.setuptools.package-data]
+molevogen = ["configs/**/*.json", "*.yml", "*.yaml"]
+
+# Black configuration
+[tool.black]
+line-length = 100
+target-version = ['py311']
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # directories
+  \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | build
+  | dist
+  | data
+  | results
+)/
+'''
+
+# isort configuration
+[tool.isort]
+profile = "black"
+line_length = 100
+multi_line_output = 3
+include_trailing_comma = true
+force_grid_wrap = 0
+use_parentheses = true
+ensure_newline_before_comments = true
+skip_glob = ["data/*", "results/*"]
+
+# pytest configuration
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "--verbose",
+    "--cov=molevogen",
+    "--cov-report=term-missing",
+    "--cov-report=html",
+    "--cov-report=xml",
+]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "gpu: marks tests that require GPU",
+    "integration: marks integration tests",
+]
+
+# Coverage configuration
+[tool.coverage.run]
+source = ["src/molevogen"]
+omit = [
+    "*/tests/*",
+    "*/test_*.py",
+    "*/__init__.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "@abstractmethod",
+]
+
+[tool.pylint.format]
+max-line-length = 100
+
+# Pyright/Pylance configuration for VS Code
+[tool.pyright]
+include = ["src"]
+ignore = ["**/node_modules", "**/__pycache__"]
+reportMissingImports = true
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+reportGeneralTypeIssues = false
+reportAttributeAccessIssue = false
+reportOptionalMemberAccess = false
+reportOptionalCall = false
+pythonVersion = "3.11"
+typeCheckingMode = "basic"
+# Ignore type checking for C-extension modules
+stubPath = ""
+
+# MyPy configuration (optional, for type checking)
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+ignore_missing_imports = true

@@ -1,0 +1,31 @@
+{
+	"exp_name": "vae_selfies_standardized",
+	
+	"model": ["mosesVAE_prior_SELFIES"],
+	
+	"modelConfigs": ["generativeModels/tartarus/vae_selfies_standardized/modelConfigs.pkl"],
+	
+	"modelPath":[["generativeModels/tartarus/vae_selfies_standardized/epoch_129/mosesVAE_TORCH_enc_2025-10-13_03-19-27checkpoint_129.pt",
+					"generativeModels/tartarus/vae_selfies_standardized/epoch_129/mosesVAE_TORCH_dec_2025-10-13_03-19-27checkpoint_129.pt"]],
+
+					
+	
+	"init_pop_path":"data/best_4lde_standardized.smi",
+	"init_pop_type":"fill", 
+	"init_pop_size":500,
+	"dimensions":128,
+	
+	"case":"evolveTartarusFilter",
+	"generations":10,
+	"repeats":1,
+	"algorithm":"NSGAII",
+	"multiObjective":true,
+
+
+	"receptor":"4lde",
+	
+	"docker": false,
+	"gpu": 4,
+	"threads":80,
+	"resultsPath":"generatedMols/"
+}

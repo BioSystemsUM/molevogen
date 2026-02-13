@@ -1,0 +1,39 @@
+# Training configuration with SELFIES notation
+# SELFIES uses semantic tokenization built into the representation
+
+task: mainTrain #mainTrain or mainTFL
+
+# Model configuration
+model: mosesVAE # MosesVAE or mosesAAE
+notation: SELFIESnotation # SELFIES has built-in semantic tokenization
+
+# Tokenization settings - ignored for SELFIES (uses built-in semantic tokens)
+# SELFIES automatically tokenizes into meaningful units like [C], [=O], [Branch1_1]
+
+# Preprocessing options
+preprocessing:
+  padding: true # Enable padding for fixed-length sequences
+  canonicalize: true # Canonicalize SMILES for consistency
+  remove_stereochemistry: false # Keep stereochemistry information
+  filter_invalid: true # Remove invalid SMILES before training
+
+# Dataset paths
+dataset: test_small
+trainPath: /home/malves/molevogen/data/test/train_small.smiles
+validationPath: /home/malves/molevogen/data/test/eval_small.smiles
+
+# Training hyperparameters
+trainConfigs:
+  metrics:
+    - reconstructionMetric: 5 # Reconstruction loss every 5 epochs
+    - samplingMetric: 5 # Sample molecules every 5 epochs
+    - checkpointSave: 5 # Save checkpoint every 5 epoch 
+  teacher: false # Teacher forcing disabled
+  latAnneal: true # KL annealing enabled
+  epochs: 21 # Total training epochs
+  batchSize: 512 # Batch size
+
+# Hardware configuration
+gpu: 3 # GPU device ID
+threads: 80 # CPU threads for data loading
+docker: false # Not running in Docker

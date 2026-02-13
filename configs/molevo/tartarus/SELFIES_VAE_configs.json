@@ -1,0 +1,29 @@
+{
+	"exp_name": "chemEA",
+	
+	"model": ["mosesVAE_prior_SELFIES"],
+	
+	
+	"modelConfigs": ["generativeModels/SELFIES/VAE_prior/modelConfigs.pkl"],
+	
+	"modelPath":[["generativeModels/SELFIES/VAE_prior/mosesVAE_TORCH_enc_01-31_04-04-37checkpoint_70.pt",
+				  "generativeModels/SELFIES/VAE_prior/mosesVAE_TORCH_dec_01-31_04-04-37checkpoint_70.pt"]],
+
+
+	"toxModelWeightsPath": "predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5",
+	"toxModelJsonPath": "predictiveModels/tox21MultiDNNModel/model.json",
+	
+	"init_pop_path":"data/tartarus_train_canon.smi",
+	"init_pop_type":"default", 
+	"init_pop_size":500,
+	"dimensions":128,
+	
+	"case":["evolveTartarus", "directSample"],
+	"generations":10,
+	"algorithm":"NSGAIII",
+	"repeats":1,
+	"sampleQuantity":1000,
+	
+	"docker":false,
+	"resultsPath":"generatedMols/"
+}

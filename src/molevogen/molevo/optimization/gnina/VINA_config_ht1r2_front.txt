@@ -1,0 +1,8 @@
+receptor=receptor_acevedo_obabel.pdbqt
+center_x=15
+center_y=-22
+center_z=-10
+size_x=50
+size_y=40
+size_z=50
+exhaustiveness=64

@@ -1,0 +1,26 @@
+{
+	"exp_name": "chemEA",
+	
+	"model": ["mosesVAE"],
+	
+	"modelConfigs": ["/home/tiago/Desktop/Tese/sweetea/sweetea/generativeModels/VAE/modelConfigs.pkl"],
+	
+	"modelPath":[["/home/tiago/Desktop/Tese/sweetea/sweetea/generativeModels/VAE/mosesVAE_TORCH_enc_05-27_13-53-11checkpoint_20.pt",
+				  "/home/tiago/Desktop/Tese/sweetea/sweetea/generativeModels/VAE/mosesVAE_TORCH_dec_05-27_13-53-11checkpoint_20.pt"]],
+
+	"toxModelWeightsPath": "/home/tiago/Desktop/Tese/sweetea/sweetea/predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5",
+	"toxModelJsonPath": "/home/tiago/Desktop/Tese/sweetea/sweetea/predictiveModels/tox21MultiDNNModel/model.json",
+	
+	"svmDRD2":"/home/tiago/Desktop/Tese/sweetea/sweetea/predictiveModels/drd2SVM.pkl",
+	
+	"init_pop_path":"/home/tiago/Desktop/Tese/sweetea/sweetea/data/moses_test_SMILES.smi",
+	"init_pop_size":10,
+	"dimensions":128,
+	
+	"case":["casePenalizedDRD2_Multi"],
+	"generations":2,
+	"algorithm":"GDE3",
+	"repeats":2,
+	
+	"resultsPath":"/home/tiago/Desktop/Tese/sweetea/sweetea/generatedMols/"
+}

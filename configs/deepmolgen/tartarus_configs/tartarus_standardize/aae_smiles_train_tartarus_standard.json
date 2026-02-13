@@ -1,0 +1,19 @@
+{
+	"task":"mainTrain",
+
+	"model":"mosesAAE",
+	"notation":"SMILESnotation",
+	"vocabFromTraining":true,
+	
+	"dataset":"tartarus_standard",
+	"trainConfigs":{"metrics":["reconstructionMetric", "samplingMetric", "smoothnessMetric", "checkpointSave"],
+					"teacher":false,
+					"latAnneal":false,
+					"epochs":130,
+					"batchSize":512,
+					"pre_train":0},
+	
+	"gpu":1,
+	"threads":32,
+	"docker":false
+}

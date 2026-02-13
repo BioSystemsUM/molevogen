@@ -1,0 +1,19 @@
+{
+	"task":"mainTFL",
+	
+	"model":"mosesAAE",
+	"notation":"SMILESnotation",
+	"name":"checkpoint_30",
+	"timetrained":"04-24_13-58-06",
+	
+	"transferLearn":[["data/newsweeteners_padded.smi", 30]],
+	
+	"trainConfigs":{"metrics":["finetuneMetric", "checkpointSave", "sweetnessMetric"],
+					"teacher":false,
+					"latAnneal":false,
+					"pre_train":false},
+	
+	"gpu":0,
+	"threads":3,
+	"docker":true
+}

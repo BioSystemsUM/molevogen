@@ -1,0 +1,35 @@
+{
+	"_description": "Multi-objective docking optimization with Tartarus filter and QED/SA constraints",
+	
+	"// === EXPERIMENT SETTINGS ===": "",
+	"exp_name": "chemEA",
+	"resultsPath": "generatedMols/",
+	
+	"// === GENERATIVE MODEL (VAE) ===": "",
+	"model": ["mosesVAE_prior_SELFIES"],
+	"modelConfigs": ["generativeModels/tartarus/vae_selfies_standardized/modelConfigs.pkl"],
+	"modelPath":[["generativeModels/tartarus/vae_selfies_standardized/epoch_129/mosesVAE_TORCH_enc_2025-10-13_03-19-27checkpoint_129.pt",
+					"generativeModels/tartarus/vae_selfies_standardized/epoch_129/mosesVAE_TORCH_dec_2025-10-13_03-19-27checkpoint_129.pt"]],
+
+	"dimensions": 128,
+	
+	"// === EVOLUTIONARY ALGORITHM ===": "",
+	"case": "evolveTartarusFilter",
+	"algorithm": "NSGAII",
+	"multiObjective": true,
+	"generations": 10,
+	"repeats": 1,
+	
+	"// === POPULATION INITIALIZATION ===": "",
+	"init_pop_path": "data/best_4lde_standardized.smi",
+	"init_pop_type": "fill", 
+	"init_pop_size": 500,
+	
+	"// === DOCKING CONFIGURATION ===": "",
+	"receptor": "4lde",
+	"threads": 80,
+	
+	"// === SYSTEM SETTINGS ===": "",
+	"docker": false,
+	"gpu": 1
+}

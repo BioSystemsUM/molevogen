@@ -1,0 +1,33 @@
+{
+	"exp_name": "chemEA",
+	
+	"model": ["joaoAE", "joaoAE"],
+	
+	
+	"modelConfigs": ["generativeModels/SMILES/seq2seqAE_prior/modelConfigs.pkl",
+					 "generativeModels/SMILES/seq2seqAE_tfl/modelConfigs.pkl"],
+	
+	"modelPath":[["generativeModels/SMILES/seq2seqAE_prior/joaoAE_TORCH_enc_04-24_14-06-52checkpoint_30.pt",
+				  "generativeModels/SMILES/seq2seqAE_prior/joaoAE_TORCH_dec_04-24_14-06-52checkpoint_30.pt"],
+				  
+				 ["generativeModels/SMILES/seq2seqAE_tfl/joaoAE_TORCH_enc_04-24_14-06-52checkpoint_30_fine0checkpoint_10.pt",
+				  "generativeModels/SMILES/seq2seqAE_tfl/joaoAE_TORCH_dec_04-24_14-06-52checkpoint_30_fine0checkpoint_10.pt"]],
+
+
+	"toxModelWeightsPath": "predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5",
+	"toxModelJsonPath": "predictiveModels/tox21MultiDNNModel/model.json",
+	
+	"svmDRD2":"predictiveModels/drd2SVM.pkl",
+	
+	"init_pop_path":"data/moses_test_SMILES.smi",
+	"init_pop_size":100,
+	"dimensions":128,
+	
+	"case":["caseSimpleQED"],
+	"generations":5,
+	"algorithm":"NSGAIII",
+	"repeats":3,
+	
+	"docker":false,
+	"resultsPath":"generatedMols/"
+}
