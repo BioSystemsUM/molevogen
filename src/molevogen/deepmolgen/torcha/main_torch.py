@@ -179,6 +179,12 @@ def newTrain(configs):
 
     model_class = get_model_class(configs["model"])
     print(f"DEBUG: Creating model: {model_class.__name__}")
+    print(f"DEBUG: Model class module: {model_class.__module__}")
+    print(f"DEBUG: Model class type: {type(model_class)}")
+    print(
+        f"DEBUG: Available models in registry: {list(MODELS_REGISTRY.keys())}")
+    print(f"DEBUG: Requested model: '{configs['model']}'")
+
     mModel = model_class(batchSize=batchSize,
                          notation=notation,
                          strLength=lenOfMols,
@@ -192,8 +198,19 @@ def newTrain(configs):
     print("DEBUG: Preparing training data...")
     X_train, Y_train, X_eval, Y_eval, listSMILESeval = getData(
         mModel, listMOLStrain, listMOLSeval)
-    print(
-        f"DEBUG: Data shapes - X_train: {X_train.shape}, Y_train: {Y_train.shape}")
+
+    # Handle both tensor and list formats
+    x_train_info = f"shape {X_train.shape}" if hasattr(
+        X_train, 'shape') else f"list of {len(X_train)} items"
+    y_train_info = f"shape {Y_train.shape}" if hasattr(
+        Y_train, 'shape') else f"list of {len(Y_train)} items"
+    x_eval_info = f"shape {X_eval.shape}" if hasattr(
+        X_eval, 'shape') else f"list of {len(X_eval)} items"
+    y_eval_info = f"shape {Y_eval.shape}" if hasattr(
+        Y_eval, 'shape') else f"list of {len(Y_eval)} items"
+
+    print(f"DEBUG: X_train: {x_train_info}, Y_train: {y_train_info}")
+    print(f"DEBUG: X_eval: {x_eval_info}, Y_eval: {y_eval_info}")
     print(
         f"DEBUG: Data shapes - X_eval: {X_eval.shape}, Y_eval: {Y_eval.shape}")
 
