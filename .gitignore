@@ -103,7 +103,6 @@ data/test/**/*.csv
 *.log
 **/checkpoints/
 **/saved_models/
-**/models/
 
 # Molecular files
 *.mol

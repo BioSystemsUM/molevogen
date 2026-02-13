@@ -32,7 +32,7 @@ trainConfigs:
     # Dict syntax: {metricName: epochTrigger} or {metricName: {param: value, ...}}
   teacher: false # Teacher forcing disabled
   latAnneal: true # KL annealing enabled
-  epochs: 21 # Total training epochs
+  epochs: 6 # Total training epochs
   batchSize: 512 # Batch size
 
 # Hardware configuration

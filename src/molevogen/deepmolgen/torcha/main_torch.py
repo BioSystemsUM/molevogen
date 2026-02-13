@@ -159,80 +159,29 @@ def transfLearn(model, configs):
 
 
 def newTrain(configs):
-    print("\n=== DEBUG: Starting newTrain ===")
-
     batchSize = configs["batchSize"]
     evalPath = configs["validationPath"]
 
     listSMILESeval = smUtils.readSmilesFile(evalPath)
-    print(f"DEBUG: Loaded {len(listSMILESeval)} eval SMILES")
 
     ## Create Model ##
-    print("DEBUG: Loading dataset...")
     notation, lenOfMols, listMOLStrain, listMOLSeval = loadDataset(configs)
-    print(
-        f"DEBUG: Dataset loaded - {len(listMOLStrain)} train, {len(listMOLSeval)} eval molecules")
-    print(f"DEBUG: Max molecule length: {lenOfMols}")
 
     modelConfigs = [batchSize, notation, lenOfMols]
     smUtils.saveObj(modelConfigs, configs["resultsDir"]+"modelConfigs")
 
     model_class = get_model_class(configs["model"])
-    print(f"DEBUG: get_model_class returned: {model_class}")
-    print(f"DEBUG: Model class __name__: {model_class.__name__}")
-    print(f"DEBUG: Model class __module__: {model_class.__module__}")
-    print(f"DEBUG: Model class type: {type(model_class)}")
-    try:
-        print("DEBUG model in configs:", configs.get("model"))
-    except Exception as e:
-        print("DEBUG model in configs:", configs.get("model"))
-        print("DEBUG model passed to createModel:", model_name)
-        print("DEBUG created model class:", mModel.__class__.__name__)
-    print(
-        f"DEBUG: Is it mosesVAE from registry? {model_class is MODELS_REGISTRY['mosesVAE']}")
-    print(
-        f"DEBUG: Available models in registry: {list(MODELS_REGISTRY.keys())}")
-    print(f"DEBUG: Requested model: '{configs['model']}'")
-
-    # Check what's actually in the registry for mosesVAE
-    actual_mosesVAE = MODELS_REGISTRY['mosesVAE']
-    print(f"DEBUG: Registry mosesVAE class: {actual_mosesVAE}")
-    print(f"DEBUG: Registry mosesVAE __name__: {actual_mosesVAE.__name__}")
-    print(f"DEBUG: Are they the same object? {model_class is actual_mosesVAE}")
-
-    print(f"DEBUG: Requested model: '{configs['model']}'")
 
     mModel = model_class(batchSize=batchSize,
                          notation=notation,
                          strLength=lenOfMols,
                          configs=configs)
 
-    print("DEBUG: Calling createModel()...")
     mModel.createModel()
-    print("DEBUG: Model created successfully")
 
     ## Data ##
-    print("DEBUG: Preparing training data...")
     X_train, Y_train, X_eval, Y_eval, listSMILESeval = getData(
         mModel, listMOLStrain, listMOLSeval)
-
-    # Handle both tensor and list formats
-    x_train_info = f"shape {X_train.shape}" if hasattr(
-        X_train, 'shape') else f"list of {len(X_train)} items"
-    y_train_info = f"shape {Y_train.shape}" if hasattr(
-        Y_train, 'shape') else f"list of {len(Y_train)} items"
-    x_eval_info = f"shape {X_eval.shape}" if hasattr(
-        X_eval, 'shape') else f"list of {len(X_eval)} items"
-    y_eval_info = f"shape {Y_eval.shape}" if hasattr(
-        Y_eval, 'shape') else f"list of {len(Y_eval)} items"
-
-    print(f"DEBUG: X_train: {x_train_info}, Y_train: {y_train_info}")
-    print(f"DEBUG: X_eval: {x_eval_info}, Y_eval: {y_eval_info}")
-
-    # Check what type of data we have
-    if isinstance(X_train, list) and len(X_train) > 0:
-        print(
-            f"DEBUG: X_train[0] type: {type(X_train[0])}, sample: {X_train[0][:50] if hasattr(X_train[0], '__getitem__') else X_train[0]}")
 
     # PASS TRAINING DATA TO MODEL FOR METRICS
     mModel.listMOLStrain = listMOLStrain  # Store full training set in model
@@ -240,24 +189,9 @@ def newTrain(configs):
         configs["trainPath"])  # Store original SMILES too
 
     ## Train ##
-    print(
-        f"DEBUG: Starting training for {configs['trainConfigs']['epochs']} epochs...")
-    print(f"DEBUG: Batch size: {batchSize}")
-    try:
-        dicTrain, dicEvals = mModel.train(
-            X_train, Y_train, X_eval=X_eval, Y_eval=Y_eval, SMILES_eval=listSMILESeval)
-        print("DEBUG: Training completed successfully")
-        print(
-            f"DEBUG: dicTrain keys: {list(dicTrain.keys()) if isinstance(dicTrain, dict) else type(dicTrain)}")
-        print(
-            f"DEBUG: dicEvals keys: {list(dicEvals.keys())[:5] if isinstance(dicEvals, dict) else type(dicEvals)}...")
-    except Exception as e:
-        print(f"ERROR: Training failed with exception: {e}")
-        import traceback
-        traceback.print_exc()
-        raise
+    dicTrain, dicEvals = mModel.train(
+        X_train, Y_train, X_eval=X_eval, Y_eval=Y_eval, SMILES_eval=listSMILESeval)
 
-    print("=== DEBUG: newTrain completed ===\n")
     return mModel, dicTrain, dicEvals
 
 
@@ -357,21 +291,15 @@ def mainTrain(configs):
     os.system('mkdir ' + configs["resultsDir"])
 
     ## Train new model ##
-    print("DEBUG: Calling newTrain...")
     mModel, dicTrain, dicEvals = newTrain(configs)
-    print("DEBUG: newTrain returned")
 
     ## Eval model ##
-    print("DEBUG: Evaluating model...")
     generatedMetrics, mosesReport = evalModel(mModel, configs, mosesFlag=False)
-    print("DEBUG: Evaluation completed")
 
     ## Produce training report ##
-    print("DEBUG: Generating report notebook...")
     results = {"dicTrain": dicTrain, "dicEvals": dicEvals,
                "generatedMetrics": generatedMetrics, "mosesReport": mosesReport, "configs": configs}
     executeNotebook(results, configs)
-    print("=== mainTrain completed ===\n")
 
 
 def mainTFL(configs):
