@@ -83,8 +83,9 @@ deepgen_env/
 data/**/*
 !data/**/.gitkeep
 !data/test/
-data/test/*
-!data/test/.gitkeep
+!data/test/**
+data/test/**/*.smi
+data/test/**/*.csv
 *.smi
 *.csv
 *.tsv
@@ -93,8 +94,9 @@ data/test/*
 *.pkl
 *.pickle
 
-# Results and outputs 
-**/results/
+# Results and outputs (keep folder structure but ignore content)
+**/results/**
+!**/results/.gitkeep
 **/outputs/
 **/runs/
 **/logs/
@@ -143,5 +145,4 @@ src/molevogen.egg-info/
 deepgen_env.yml.backup
 environment_working.yml
 requirements_working.txt
-test_*.py
 
