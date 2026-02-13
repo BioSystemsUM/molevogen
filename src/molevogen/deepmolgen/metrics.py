@@ -1,6 +1,7 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
 from .representations import smUtils
-from .torcha.models.AE.torch_ae import torchAE
-from .torcha.base_model import baseModel
 
 import pickle
 import requests
@@ -9,6 +10,10 @@ from rdkit import Chem
 from rdkit.Chem import rdMolDescriptors
 from rdkit import rdBase
 rdBase.DisableLog('rdApp.error')
+
+if TYPE_CHECKING:
+    from .torcha.models.AE.torch_ae import torchAE
+    from .torcha.base_model import baseModel
 
 
 class baseMetric:
