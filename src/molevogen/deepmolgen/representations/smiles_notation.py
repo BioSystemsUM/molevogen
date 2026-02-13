@@ -69,13 +69,15 @@ class SMILESnotation(baseNotation):
         self.charToInt['G'] = len(self.charToInt)
         self.charToInt['E'] = len(self.charToInt)
         self.charToInt['A'] = len(self.charToInt)
-        
+
         # For char_level, use single-char special token for unk to avoid tokenization issues
         if self.tokenization_method == 'char_level':
-            self.charToInt['?'] = len(self.charToInt)  # Single char unknown token
+            # Single char unknown token
+            self.charToInt['?'] = len(self.charToInt)
             unk_token = '?'
         else:
-            self.charToInt['unk'] = len(self.charToInt)  # Multi-char unknown token for other methods
+            # Multi-char unknown token for other methods
+            self.charToInt['unk'] = len(self.charToInt)
             unk_token = 'unk'
 
         print(
@@ -374,6 +376,8 @@ class SMILESnotation(baseNotation):
         return listIntVect
 
     def toSMILES(self, listStr):
+        if not listStr:  # Handle empty list
+            return []
         if isinstance(listStr[0], list):
             return [''.join(tokens) for tokens in listStr]
         return listStr
