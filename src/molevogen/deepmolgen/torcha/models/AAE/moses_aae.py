@@ -35,9 +35,9 @@ class mosesAAE(torchAAE):
 
             x = self.x_emb(x)
 
-            _, (_, x) = self.encoder_rnn(x, None)
+            _, (h, _) = self.encoder_rnn(x, None)
 
-            x = x.permute(1, 2, 0).contiguous().view(self.batchSize, -1)
+            x = h.permute(1, 2, 0).contiguous().view(self.batchSize, -1)
 
             latent = self.fc_1(x)
 
@@ -84,7 +84,7 @@ class mosesAAE(torchAAE):
             super(mosesAAE.discriminator, self).__init__(*args)
 
             layers = [640, 256]
-            in_features = [128, 640, 256]  # [input_size] + layers
+            in_features = [self.latentSize, 640, 256]  # [input_size] + layers
             out_features = [640, 256, 1]  # layers + [1]
 
             self.layers_seq = nn.Sequential()

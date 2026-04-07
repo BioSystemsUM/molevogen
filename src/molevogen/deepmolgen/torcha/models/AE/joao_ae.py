@@ -1,4 +1,4 @@
-from os import sys, path
+import sys
 import os
 
 import numpy as np
@@ -12,7 +12,6 @@ from torch.nn.utils.rnn import pack_padded_sequence
 #import torch.utils.data.TensorDataset
 from torch.utils.data import *
 
-from torch.autograd import Variable
 import random
 import math
 

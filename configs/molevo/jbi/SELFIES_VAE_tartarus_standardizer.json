@@ -3,7 +3,7 @@
 	
 	"// === EXPERIMENT SETTINGS ===": "",
 	"exp_name": "chemEA",
-	"resultsPath": "generatedMols/",
+	"resultsPath": "results/",
 	
 	"// === GENERATIVE MODEL (VAE) ===": "",
 	"model": ["mosesVAE_prior_SELFIES"],

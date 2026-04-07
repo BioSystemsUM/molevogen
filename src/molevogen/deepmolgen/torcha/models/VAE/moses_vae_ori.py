@@ -86,7 +86,7 @@ class mosesVAEori(mosesVAE):
             x_input = torch.nn.utils.rnn.pack_padded_sequence(
                 x_input, lengths, batch_first=True, enforce_sorted=False)
 
-            if h_0 == None:
+            if h_0 is None:
                 h = self.decoder_lat(z)
                 h = h.unsqueeze(0).repeat(3, 1, 1)
             else:
@@ -107,6 +107,12 @@ class mosesVAEori(mosesVAE):
     def collate(self, data):
         data.sort(key=len, reverse=True)
         return data
+
+    def _set_batch_size(self, n: int) -> None:
+        """Set batchSize on self and sub-modules bypassing nn.Module typed __setattr__."""
+        object.__setattr__(self, 'batchSize', n)
+        object.__setattr__(self.modelEncoder, 'batchSize', n)
+        object.__setattr__(self.modelDecoder, 'batchSize', n)
 
     def epoch_train(self, training_generator, encoderOptimizer, decoderOptimizer, epoch=0, teacher_force=False):
 
@@ -183,7 +189,7 @@ class mosesVAEori(mosesVAE):
 
         return meanRloss, meanKloss, meanTloss
 
-    def epoch_eval(self, evaluate_generator, epoch=0, SMILES_eval="", eval_scheme=None):
+    def epoch_eval(self, evaluate_generator, epoch=0, SMILES_eval="", eval_scheme=None, isFinalEpoch=False):
 
         if eval_scheme is None:
             eval_scheme = []
@@ -203,16 +209,12 @@ class mosesVAEori(mosesVAE):
 
             if len(X) != self.batchSize:
                 tempBatchSize = self.batchSize
-                self.batchSize = len(X)
-                self.modelEncoder.batchSize = self.batchSize
-                self.modelDecoder.batchSize = self.batchSize
+                self._set_batch_size(len(X))
 
                 z, mu, logvar = self.modelEncoder(X)
                 recon_x, _ = self.modelDecoder(z, x=X)
 
-                self.batchSize = tempBatchSize
-                self.modelEncoder.batchSize = self.batchSize
-                self.modelDecoder.batchSize = self.batchSize
+                self._set_batch_size(tempBatchSize)
 
             else:
                 z, mu, logvar = self.modelEncoder(X)
@@ -241,14 +243,14 @@ class mosesVAEori(mosesVAE):
 
         for extraMetric in eval_scheme:
             metricResults[extraMetric.name()] = extraMetric.eval(
-                epoch, self, SMILES_eval)
+                epoch, self, SMILES_eval, isFinalEpoch=isFinalEpoch)
 
         return losses, metricResults
 
     def train(self, X_train, Y_train, X_eval=None, Y_eval=None, SMILES_eval=""):
 
         teacher_force = False
-        eval_scheme = self.config["trainConfigs"].get("eval_scheme", [])
+        eval_scheme = self.config["trainConfigs"].get("metrics", self.config["trainConfigs"].get("eval_scheme", []))
         learn_rate = 3 * 1e-4
         kl_anneal = self.config["trainConfigs"].get("latAnneal", True)
         epochs = self.config["trainConfigs"].get("epochs", 1)
@@ -300,7 +302,8 @@ class mosesVAEori(mosesVAE):
                 print("\t\tEval:", end="\r")
 
                 losses, dicEvals[epoch] = self.epoch_eval(
-                    evaluate_generator, epoch=epoch, SMILES_eval=SMILES_eval, eval_scheme=eval_scheme)
+                    evaluate_generator, epoch=epoch, SMILES_eval=SMILES_eval,
+                    eval_scheme=eval_scheme, isFinalEpoch=(epoch == epochs))
 
                 dicTrain["validation_loss"]["recon"].append(
                     losses["meanRloss"])
@@ -341,9 +344,7 @@ class mosesVAEori(mosesVAE):
 
                 if len(X) != self.batchSize:
                     tempBatchSize = self.batchSize
-                    self.batchSize = len(X)
-                    self.modelEncoder.batchSize = self.batchSize
-                    self.modelDecoder.batchSize = self.batchSize
+                    self._set_batch_size(len(X))
                     revertBatch = True
 
                 if noise:
@@ -360,20 +361,18 @@ class mosesVAEori(mosesVAE):
 
                 if revertBatch:
                     revertBatch = False
-                    self.batchSize = tempBatchSize
-                    self.modelEncoder.batchSize = self.batchSize
-                    self.modelDecoder.batchSize = self.batchSize
+                    self._set_batch_size(tempBatchSize)
 
                 b += self.batchSize
 
-        del z, X, batch
+        del z, X
         torch.cuda.empty_cache()
 
         return generSMILES
 
     def generateMols(self, quantity=0, outFile="", latents=None):
 
-        if outFile != "":
+        if outFile:
             with open(outFile, "w", encoding='utf-8') as f:
                 pass
 
@@ -421,7 +420,7 @@ class mosesVAEori(mosesVAE):
         generMol = [smi.replace(self.notation.padToken, "").replace(
             self.notation.startToken, "").split(self.notation.endToken)[0] for smi in generMol]
 
-        if outFile != "":
+        if outFile:
             with open(outFile, "a", encoding='utf-8') as f:
                 for mol in generMol:
                     f.write(mol + "\n")
@@ -434,7 +433,8 @@ class mosesVAEori(mosesVAE):
         :return: (n_batch, d_z) of floats, sample of latent z
         """
 
-        return torch.randn(n_batch, self.modelEncoder.mu.out_features, device="cuda")
+        mu_layer: nn.Linear = self.modelEncoder.mu  # type: ignore[assignment]
+        return torch.randn(n_batch, mu_layer.out_features, device="cuda")
 
     def sample(self, n_batch, max_len=100, z=None, temp=1.0):
         """Generating n_batch samples in eval mode (`z` could be
@@ -446,9 +446,8 @@ class mosesVAEori(mosesVAE):
         :return: list of tensors of strings, samples sequence x
         """
 
-        self.bos = self.notation.startToken
-        self.eos = self.notation.endToken
-        self.pad = self.notation.padToken
+        bos: int = int(self.notation.startInt)
+        pad: int = int(self.notation.padInt)
 
         with torch.no_grad():
             if z is None:
@@ -456,13 +455,14 @@ class mosesVAEori(mosesVAE):
             z = z.to("cuda")
 
             # Initial values
-            h = self.modelDecoder.decoder_lat(z)
-            h = h.unsqueeze(0).repeat(
-                self.modelDecoder.decoder_rnn.num_layers, 1, 1)
-            w = torch.tensor(self.bos, device="cuda").repeat(n_batch)
-            x = torch.tensor([self.pad], device="cuda").repeat(
+            decoder_lat: nn.Linear = self.modelDecoder.decoder_lat  # type: ignore[assignment]
+            decoder_rnn: nn.GRU = self.modelDecoder.decoder_rnn  # type: ignore[assignment]
+            h = decoder_lat(z)
+            h = h.unsqueeze(0).repeat(decoder_rnn.num_layers, 1, 1)
+            w = torch.tensor(bos, device="cuda").repeat(n_batch)
+            x = torch.tensor([pad], device="cuda").repeat(
                 n_batch, max_len)
-            x[:, 0] = self.bos
+            x[:, 0] = bos
 
             # Generating cycle
             for i in range(1, max_len):

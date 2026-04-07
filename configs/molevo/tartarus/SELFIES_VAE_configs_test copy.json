@@ -26,5 +26,5 @@
 	
 	"docker":false,
 	"threads":40,
-	"resultsPath":"generatedMols/"
+	"resultsPath":"results/"
 }

@@ -1,7 +1,0 @@
-**/__pycache__
-/sweetea/generatedMols
-sweetea/data/constrained_PlopP_failed.smi
-sweetea/data/constrained_PlopP_failed_2.smi
-sweetea/.vscode/*
-.idea/
-sweetea/flask.log

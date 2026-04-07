@@ -9,5 +9,5 @@ class mGeneticAlgorithm(GeneticAlgorithm):
     def __init__(self, **kwarg):
         super(mGeneticAlgorithm, self).__init__(**kwarg)
         
-    def get_result(self) -> R:
+    def get_result(self) -> list:
         return self.solutions

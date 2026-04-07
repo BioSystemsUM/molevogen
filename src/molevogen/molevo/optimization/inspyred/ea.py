@@ -8,6 +8,11 @@ from random import Random
 from time import time
 import inspyred
 
+try:
+    from molevogen.molevo.utils.process import RayEvaluator
+except ImportError:
+    RayEvaluator = None
+
 
 SOEA = {
     'GA': inspyred.ec.EvolutionaryComputation,
@@ -24,9 +29,11 @@ class EA(AbstractEA):
     :param max_generations: (int) the number of iterations of the EA (stopping criteria).
     """
 
-    def __init__(self, problem, initial_population=[], max_generations=EAConstants.MAX_GENERATIONS, mp=True,
-                 visualizer=False, algorithm=None, batched=True, configs=None):
+    def __init__(self, problem, initial_population=None, max_generations=EAConstants.MAX_GENERATIONS, mp=True,
+                 visualizer=False, algorithm=None, batched=True, configs=None, model=None):
 
+        if initial_population is None:
+            initial_population = []
         super(EA, self).__init__(problem, initial_population=initial_population,
                                  max_generations=max_generations, mp=mp, visualizer=visualizer)
 
@@ -35,8 +42,8 @@ class EA(AbstractEA):
         self.configs = configs
         self.all_mols = {}
         self.variators = [operators.one_point_crossover,
-                          operators.two_point_crossover,
-                          operators.real_arithmetical_crossover,
+                        operators.two_point_crossover,
+                        operators.real_arithmetical_crossover,
                           operators.gaussian_mutation
                           ]
 
@@ -90,7 +97,7 @@ class EA(AbstractEA):
                               **self.args
                               )
         self.final_population = final_pop
-        return final_pop
+        return final_pop, None, {}, {}
 
     def _run_mo(self):
         """ Runs a multi objective EA (NSGAII) optimization
@@ -100,10 +107,9 @@ class EA(AbstractEA):
 
         if self.mp:
             nmp = cpu_count()
-            try:
-                from mewpy.utils.process import RayEvaluator
+            if RayEvaluator is not None:
                 mp_evaluator = RayEvaluator(self.ea_problem, nmp)
-            except ImportError:
+            else:
                 mp_evaluator = MultiProcessorEvaluator(
                     self.ea_problem.evaluate, nmp)
             self.evaluator = mp_evaluator.evaluate
@@ -133,7 +139,7 @@ class EA(AbstractEA):
                               )
 
         self.final_population = final_pop
-        return final_pop
+        return final_pop, None, {}, {}
 
     def _convertPopulation(self, population):
         p = []

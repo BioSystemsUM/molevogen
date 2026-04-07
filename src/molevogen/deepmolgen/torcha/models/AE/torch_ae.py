@@ -101,12 +101,55 @@ class torchAE(baseModel):
                 self.validate_decoder_vocab_strict()
 
         elif isinstance(modelDir, list):
+            enc_path, dec_path = modelDir[0], modelDir[1]
+            enc_state, enc_meta = _state_and_meta_paths(enc_path)
+            dec_state, dec_meta = _state_and_meta_paths(dec_path)
+
+            # Detect state_dict format: path itself is .state.pt or companion files exist
+            use_state = (
+                (str(enc_path).endswith('.state.pt') or enc_state.exists())
+                and (str(dec_path).endswith('.state.pt') or dec_state.exists())
+            )
+            # If the path IS the .state.pt, adjust to find companion .meta.json
+            if str(enc_path).endswith('.state.pt'):
+                enc_state = Path(enc_path)
+                enc_meta = Path(str(enc_path).replace('.state.pt', '.meta.json'))
+            if str(dec_path).endswith('.state.pt'):
+                dec_state = Path(dec_path)
+                dec_meta = Path(str(dec_path).replace('.state.pt', '.meta.json'))
+
             if justDecoder:
-                self.modelDecoder = torch.load(modelDir[1])
+                if use_state and dec_state.exists() and dec_meta.exists():
+                    with open(dec_meta, 'r', encoding='utf-8') as f:
+                        meta = json.load(f)
+                    self.notation.charToInt = meta['charToInt']
+                    self.modelDecoder = self.decoder(
+                        self.batchSize, self.strLength, self.notation, self.latentSize)
+                    self.modelDecoder.load_state_dict(
+                        torch.load(dec_state, map_location='cpu'))
+                    self.validate_decoder_vocab_strict()
+                else:
+                    self.modelDecoder = torch.load(dec_path)
+                    self.validate_decoder_vocab_strict()
                 return
 
-            self.modelEncoder = torch.load(modelDir[0])
-            self.modelDecoder = torch.load(modelDir[1])
+            if use_state and enc_state.exists() and enc_meta.exists() and dec_state.exists() and dec_meta.exists():
+                with open(dec_meta, 'r', encoding='utf-8') as f:
+                    dec_meta_d = json.load(f)
+                self.notation.charToInt = dec_meta_d['charToInt']
+                self.modelEncoder = self.encoder(
+                    self.batchSize, self.strLength, self.notation, self.latentSize)
+                self.modelDecoder = self.decoder(
+                    self.batchSize, self.strLength, self.notation, self.latentSize)
+                self.modelEncoder.load_state_dict(
+                    torch.load(enc_state, map_location='cpu'))
+                self.modelDecoder.load_state_dict(
+                    torch.load(dec_state, map_location='cpu'))
+                self.validate_decoder_vocab_strict()
+            else:
+                self.modelEncoder = torch.load(enc_path)
+                self.modelDecoder = torch.load(dec_path)
+                self.validate_decoder_vocab_strict()
 
         elif modelDir is None:
             self.modelEncoder = self.encoder(
@@ -153,9 +196,6 @@ class torchAE(baseModel):
             else:
                 encodDir = modelDir[0]
                 decodDir = modelDir[1]
-
-        torch.save(self.modelEncoder, str(encodDir))
-        torch.save(self.modelDecoder, str(decodDir))
 
         def _write_state_and_meta(module, target_path):
             base = Path(target_path).with_suffix('')
@@ -228,7 +268,7 @@ class torchAE(baseModel):
 
         return meanTloss
 
-    def epoch_eval(self, evaluate_generator, epoch=0, SMILES_eval="", eval_scheme=None):
+    def epoch_eval(self, evaluate_generator, epoch=0, SMILES_eval="", eval_scheme=None, isFinalEpoch=False):
 
         if eval_scheme is None:
             eval_scheme = []
@@ -278,7 +318,7 @@ class torchAE(baseModel):
 
         for extraMetric in eval_scheme:
             metricResults[extraMetric.name()] = extraMetric.eval(
-                epoch, self, SMILES_eval)
+                epoch, self, SMILES_eval, isFinalEpoch=isFinalEpoch)
 
         return losses, metricResults
 
@@ -345,7 +385,8 @@ class torchAE(baseModel):
                 print("\t\tEval:", end="\r")
 
                 losses, dicEvals[epoch] = self.epoch_eval(
-                    evaluate_generator, epoch=epoch, SMILES_eval=SMILES_eval, eval_scheme=eval_scheme)
+                    evaluate_generator, epoch=epoch, SMILES_eval=SMILES_eval,
+                    eval_scheme=eval_scheme, isFinalEpoch=(epoch == epochs))
 
                 dicTrain["validation_loss"]["total"].append(
                     losses["meanTloss"])
@@ -413,9 +454,12 @@ class torchAE(baseModel):
 
         return generSMILES
 
-    def generateMols(self, quantity=0, outFile="", latents=None):
+    def generateMols(self, quantity=0, outFile="", latents=None, temperature=1.0):
 
-        if outFile != "":
+        self.modelEncoder.eval()
+        self.modelDecoder.eval()
+
+        if outFile:
             with open(outFile, "w", encoding='utf-8') as f:
                 pass  # Empty file
 
@@ -447,7 +491,7 @@ class torchAE(baseModel):
                     z_samp = self.samplePrior(device)
                     revertBatch = False
 
-                batchMol = self.reconstructLatent(z_samp)
+                batchMol = self.reconstructLatent(z_samp, temperature=temperature)
                 batchMol = self.notation.fromIntVector(
                     batchMol)  # Clean strings returned
 
@@ -459,7 +503,7 @@ class torchAE(baseModel):
                     self.modelEncoder.batchSize = self.batchSize
                     self.modelDecoder.batchSize = self.batchSize
 
-        if outFile != "":
+        if outFile:
             with open(outFile, "a", encoding='utf-8') as f:
                 for mol in generMol:
                     if len(mol) > 2:
@@ -467,16 +511,17 @@ class torchAE(baseModel):
 
         return generMol
 
-    def reconstructLatent(self, latentVectors, maxLen=100, device="cuda"):
-        latentVectors[latentVectors < 0] = 0
+    def reconstructLatent(self, latentVectors, maxLen=-1, temperature=1.0, device="cuda"):
+        if maxLen < 0:
+            maxLen = self.strLength
 
         h = None
         w = torch.tensor(self.notation.startInt,
                          device="cuda").repeat(self.batchSize)
         x = torch.tensor([self.notation.padInt],
-                         device="cuda").repeat(self.batchSize, 100)
+                         device="cuda").repeat(self.batchSize, maxLen)
         x[:, 0] = self.notation.startInt
-        for i in range(100):
+        for i in range(maxLen):
 
             w = one_hot(w, self.notation.charSetLength).float(
             )  # pylint: disable=not-callable
@@ -484,7 +529,7 @@ class torchAE(baseModel):
             pred, h = self.modelDecoder(
                 latentVectors, w.unsqueeze(1), lstm_0=h, unrolled=True)
 
-            exp_preds = torch.exp(torch.log(pred.detach()[:, -1, :]) / 0.5)
+            exp_preds = torch.exp(torch.log(pred.detach()[:, -1, :]) / temperature)
             y = exp_preds / torch.sum(exp_preds, dim=-1, keepdim=True)
 
             w = torch.multinomial(y, 1)[:, 0]
@@ -492,20 +537,20 @@ class torchAE(baseModel):
 
         return x.tolist()
 
-    def latent2smiles(self, c):
+    def latent2smiles(self, c, temperature=1.0):
         if c.shape[0] != self.batchSize:
             tempBatchSize = self.batchSize
             self.batchSize = c.shape[0]
             self.modelDecoder.batchSize = self.batchSize
 
             c = torch.from_numpy(c).float()
-            listMols = self.generateMols(latents=c)
+            listMols = self.generateMols(latents=c, temperature=temperature)
             self.batchSize = tempBatchSize
             self.modelDecoder.batchSize = self.batchSize
 
         else:
             c = torch.from_numpy(c).float()
-            listMols = self.generateMols(latents=c)
+            listMols = self.generateMols(latents=c, temperature=temperature)
 
         return self.notation.toSMILES(listMols)
 

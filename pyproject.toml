@@ -20,14 +20,6 @@ keywords = [
     "drug-discovery",
     "generative-models"
 ]
-classifiers = [
-    "Development Status :: 3 - Alpha",
-    "Intended Audience :: Science/Research",
-    "Topic :: Scientific/Engineering :: Chemistry",
-    "Topic :: Scientific/Engineering :: Artificial Intelligence",
-    "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3.11",
-]
 
 # Core dependencies (pip-installable only)
 # Note: RDKit and PyTorch with CUDA require conda installation
@@ -104,6 +96,12 @@ dev = [
     "ipykernel>=6.26",
     "ipython>=8.25",
     "ipywidgets>=8.1",
+]
+
+# Case study-specific optional dependencies
+# Install with: pip install -e ".[sweet]"
+sweet = [
+    "deepmol>=1.0.0",
 ]
 
 # All extras combined
@@ -206,25 +204,38 @@ max-line-length = 100
 # Pyright/Pylance configuration for VS Code
 [tool.pyright]
 include = ["src"]
-ignore = ["**/node_modules", "**/__pycache__"]
+ignore = ["**/node_modules", "**/__pycache__", "**/*_ori.py", "**/results", "**/h37rv_reg_deployment"]
 reportMissingImports = true
 reportMissingTypeStubs = false
+# Suppress nn.Module.__setattr__ false positives and related type noise
+reportArgumentType = false
+reportAttributeAccessIssue = false
+reportOptionalMemberAccess = false
+reportOptionalCall = false
+reportOptionalIterable = false
+reportReturnType = false
+reportAssignmentType = false
+reportIndexIssue = false
+reportCallIssue = false
 reportUnknownMemberType = false
 reportUnknownVariableType = false
 reportUnknownArgumentType = false
 reportGeneralTypeIssues = false
-reportAttributeAccessIssue = false
-reportOptionalMemberAccess = false
-reportOptionalCall = false
+reportOptionalSubscript = false
 pythonVersion = "3.11"
 typeCheckingMode = "basic"
-# Ignore type checking for C-extension modules
 stubPath = ""
 
-# MyPy configuration (optional, for type checking)
+# MyPy configuration
 [tool.mypy]
 python_version = "3.11"
-warn_return_any = true
+warn_return_any = false
 warn_unused_configs = true
 disallow_untyped_defs = false
 ignore_missing_imports = true
+exclude = [".*_ori\\.py$", "results/"]
+
+[[tool.mypy.overrides]]
+module = ["rdkit.*", "moses.*", "guacamol.*", "fcd_torch.*", "umap.*", "pynndescent.*"]
+ignore_missing_imports = true
+ignore_errors = true

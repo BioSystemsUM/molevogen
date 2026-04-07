@@ -1,25 +1,29 @@
 from inspyred.ec.emo import Pareto
-from visualization.plot import StreamingPlot
+from molevogen.molevo.visualization.plot import StreamingPlot
 from molevogen.molevo.utils.utilities import non_dominated_population
 from inspyred.ec.emo import Pareto
 import math
 import numpy as np
-from loadModels import loadGenerativeModels, get_config_from_json
+from molevogen.molevo.utils.loadModels import loadGenerativeModels, get_config_from_json
+
 
 
 class Observers:
     def __init__(self, all_mols, configs):
-
+        
+        
         self.config = configs
-
+        
         self.all_mols = all_mols
         self.gen_model = loadGenerativeModels(self.config)
 
-    def fitness_statistics(self, population):
+
+
+    def fitness_statistics(self,population):
         """Return the basic statistics of the population's fitness values.
-
+        
         Arguments:
-
+        
         - *population* -- the population of individuals 
 
         """
@@ -27,8 +31,8 @@ class Observers:
         stats = {}
         population.sort(reverse=True)
         first = population[0].fitness
-
-        if isinstance(first, Pareto):
+        
+        if isinstance(first,Pareto):
             n = len(first.values)
             for i in range(n):
                 f = [p.fitness.values[i] for p in population]
@@ -37,8 +41,7 @@ class Observers:
                 med_fit = np.median(f)
                 avg_fit = np.mean(f)
                 std_fit = np.std(f)
-                stats['obj_{}'.format(i)] = {
-                    'best': best_fit, 'worst': worst_fit, 'mean': avg_fit, 'median': med_fit, 'std': std_fit}
+                stats['obj_{}'.format(i)]= {'best': best_fit, 'worst': worst_fit, 'mean': avg_fit,'median': med_fit, 'std': std_fit}    
         else:
             worst_fit = population[-1].fitness
             best_fit = population[0].fitness
@@ -46,10 +49,12 @@ class Observers:
             med_fit = np.median(f)
             avg_fit = np.mean(f)
             std_fit = np.std(f)
-            stats['obj'] = {'best': best_fit, 'worst': worst_fit,
-                            'mean': avg_fit, 'median': med_fit, 'std': std_fit}
+            stats['obj']= {'best': best_fit, 'worst': worst_fit, 'mean': avg_fit,'median': med_fit, 'std': std_fit}
 
-        return stats
+        return stats 
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+
 
     def results_observer(self, population, num_generations, num_evaluations, args):
         """
@@ -65,37 +70,37 @@ class Observers:
             num_evaluations (int): the number of evaluations already performed
             args (dict): a dictionary of keyword arguments
         """
-
+        
         stats = self.fitness_statistics(population)
         title = "Gen    Eval|"
-        values = "{0:>4} {1:>6}|".format(num_generations, num_evaluations)
-
+        values = "{0:>4} {1:>6}|".format(num_generations,num_evaluations) 
+        
         for key in stats:
             s = stats[key]
-            title = title + "     Worst      Best    Median   Average   Std Dev|"
-            values = values + "  {0:.6f}  {1:.6f}  {2:.6f}  {3:.6f}  {4:.6f}|".format(s['worst'],
-                                                                                      s['best'],
-                                                                                      s['median'],
-                                                                                      s['mean'],
-                                                                                      s['std'])
-
-        if num_generations == 0:
+            title = title +  "     Worst      Best    Median   Average   Std Dev|"
+            values = values +  "  {0:.6f}  {1:.6f}  {2:.6f}  {3:.6f}  {4:.6f}|".format(s['worst'], 
+                                                                                s['best'], 
+                                                                                s['median'], 
+                                                                                s['mean'], 
+                                                                                s['std'])
+    
+        if num_generations==0:
             print(title)
         print(values)
-
+    
     def __call__(self, population, num_generations, num_evaluations, args):
         stats = self.fitness_statistics(population)
         title = "Gen    Eval|"
-        values = "{0:>4} {1:>6}|".format(num_generations, num_evaluations)
-
+        values = "{0:>4} {1:>6}|".format(num_generations,num_evaluations) 
+        
         for key in stats:
             s = stats[key]
-            title = title + "     Worst      Best    Median   Average   Std Dev|"
-            values = values + "  {0:.6f}  {1:.6f}  {2:.6f}  {3:.6f}  {4:.6f}|".format(s['worst'],
-                                                                                      s['best'],
-                                                                                      s['median'],
-                                                                                      s['mean'],
-                                                                                      s['std'])
+            title = title +  "     Worst      Best    Median   Average   Std Dev|"
+            values = values +  "  {0:.6f}  {1:.6f}  {2:.6f}  {3:.6f}  {4:.6f}|".format(s['worst'], 
+                                                                                s['best'], 
+                                                                                s['median'], 
+                                                                                s['mean'], 
+                                                                                s['std'])
         # basePath = "/home/tiago/Desktop/Tese/sweetEA/sweetea/sweetea/"
         # if num_generations==0:
         #     print(title)
@@ -114,19 +119,20 @@ class VisualizerObserver():
     """
 
     """
-
-    def __init__(self, all_mols, configs, reference_front=None, reference_point=None, display_frequency=1, axis_labels=None, non_dominated=True, print_stats=True):
+    def __init__(self, all_mols,configs,reference_front = None, reference_point = None, display_frequency =1, axis_labels = None, non_dominated = True ,print_stats = True):
         self.configs = configs
         self.figure = None
         self.display_frequency = display_frequency
         self.reference_point = reference_point
         self.reference_front = reference_front
         self.print_stats = print_stats
-        self.stats = Observers(all_mols, configs) if self.print_stats else None
+        self.stats = Observers(all_mols,configs) if self.print_stats else None
         self.axis_labels = axis_labels
         self.non_dominated = non_dominated
 
-    def update(self, population, num_generations, num_evaluations, args):
+
+
+    def update(self,population, num_generations, num_evaluations, args):
         generations = num_generations
         evaluations = num_evaluations
 
@@ -150,9 +156,8 @@ class VisualizerObserver():
                     obj = pop[i].fitness.values
                     solutions.append(obj)
                 self.figure.update(solutions)
-                self.figure.ax.set_title(
-                    'Eval: {}'.format(evaluations), fontsize=13)
-
+                self.figure.ax.set_title('Eval: {}'.format(evaluations), fontsize=13)
+            
             if self.print_stats:
-                self.stats.results_observer(
-                    population, num_generations, num_evaluations, args)
+                self.stats.results_observer(population, num_generations, num_evaluations, args)
+

@@ -1,6 +1,7 @@
 from ..AE.torch_ae import torchAE
 from molevogen.deepmolgen.representations import smUtils
 import numpy as np
+import time
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -66,7 +67,8 @@ class torchAAE(torchAE):
 
             if justDecoder:
                 if dec_state.exists() and dec_meta.exists():
-                    meta = json.load(open(dec_meta, encoding='utf-8'))
+                    with open(dec_meta, 'r', encoding='utf-8') as f:
+                        meta = json.load(f)
                     self.notation.charToInt = meta['charToInt']
                     self.modelDecoder = self.decoder(
                         self.batchSize, self.strLength, self.notation, self.latentSize)
@@ -80,7 +82,8 @@ class torchAAE(torchAE):
                     return
 
             if enc_state.exists() and enc_meta.exists() and dec_state.exists() and dec_meta.exists() and dis_state.exists() and dis_meta.exists():
-                dec_meta_d = json.load(open(dec_meta, encoding='utf-8'))
+                with open(dec_meta, 'r', encoding='utf-8') as f:
+                    dec_meta_d = json.load(f)
                 self.notation.charToInt = dec_meta_d['charToInt']
                 self.modelEncoder = self.encoder(
                     self.batchSize, self.strLength, self.notation, self.latentSize)
@@ -101,13 +104,63 @@ class torchAAE(torchAE):
                 self.modelDiscriminator = torch.load(discrDir)
 
         elif isinstance(modelDir, list):
+            enc_path, dec_path = modelDir[0], modelDir[1]
+            dis_path = modelDir[2] if len(modelDir) > 2 else None
+            enc_state, enc_meta = _state_and_meta_paths(enc_path)
+            dec_state, dec_meta = _state_and_meta_paths(dec_path)
+
+            use_state = (
+                (str(enc_path).endswith('.state.pt') or enc_state.exists())
+                and (str(dec_path).endswith('.state.pt') or dec_state.exists())
+            )
+            if str(enc_path).endswith('.state.pt'):
+                enc_state = Path(enc_path)
+                enc_meta = Path(str(enc_path).replace('.state.pt', '.meta.json'))
+            if str(dec_path).endswith('.state.pt'):
+                dec_state = Path(dec_path)
+                dec_meta = Path(str(dec_path).replace('.state.pt', '.meta.json'))
+
             if justDecoder:
-                self.modelDecoder = torch.load(modelDir[1])
+                if use_state and dec_state.exists() and dec_meta.exists():
+                    with open(dec_meta, 'r', encoding='utf-8') as f:
+                        meta = json.load(f)
+                    self.notation.charToInt = meta['charToInt']
+                    self.modelDecoder = self.decoder(
+                        self.batchSize, self.strLength, self.notation, self.latentSize)
+                    self.modelDecoder.load_state_dict(
+                        torch.load(dec_state, map_location='cpu'))
+                    self.validate_decoder_vocab_strict()
+                else:
+                    self.modelDecoder = torch.load(dec_path)
+                    self.validate_decoder_vocab_strict()
                 return
 
-            self.modelEncoder = torch.load(modelDir[0])
-            self.modelDecoder = torch.load(modelDir[1])
-            self.modelDiscriminator = torch.load(modelDir[2])
+            if use_state and enc_state.exists() and enc_meta.exists() and dec_state.exists() and dec_meta.exists():
+                with open(dec_meta, 'r', encoding='utf-8') as f:
+                    dec_meta_d = json.load(f)
+                self.notation.charToInt = dec_meta_d['charToInt']
+                self.modelEncoder = self.encoder(
+                    self.batchSize, self.strLength, self.notation, self.latentSize)
+                self.modelDecoder = self.decoder(
+                    self.batchSize, self.strLength, self.notation, self.latentSize)
+                self.modelEncoder.load_state_dict(
+                    torch.load(enc_state, map_location='cpu'))
+                self.modelDecoder.load_state_dict(
+                    torch.load(dec_state, map_location='cpu'))
+                if dis_path is not None:
+                    dis_state, dis_meta = _state_and_meta_paths(dis_path)
+                    if str(dis_path).endswith('.state.pt'):
+                        dis_state = Path(dis_path)
+                    self.modelDiscriminator = self.discriminator(
+                        self.batchSize, self.latentSize)
+                    self.modelDiscriminator.load_state_dict(
+                        torch.load(dis_state, map_location='cpu'))
+                self.validate_decoder_vocab_strict()
+            else:
+                self.modelEncoder = torch.load(enc_path)
+                self.modelDecoder = torch.load(dec_path)
+                if dis_path is not None:
+                    self.modelDiscriminator = torch.load(dis_path)
 
         elif modelDir is None:
             self.modelEncoder = self.encoder(
@@ -160,10 +213,6 @@ class torchAAE(torchAE):
                 decodDir = modelDir[1]
                 discrDir = modelDir[2]
 
-        torch.save(self.modelEncoder, str(encodDir))
-        torch.save(self.modelDecoder, str(decodDir))
-        torch.save(self.modelDiscriminator, str(discrDir))
-
         def _write_state_and_meta(module, target_path):
             base = Path(target_path).with_suffix('')
             state_path = base.with_suffix('.state.pt')
@@ -178,7 +227,8 @@ class torchAAE(torchAE):
                 'padToken': getattr(self.notation, 'padToken', None),
                 'notation': self.notation.__class__.__name__,
             }
-            json.dump(meta, open(meta_path, 'w', encoding='utf-8'))
+            with open(meta_path, 'w', encoding='utf-8') as f:
+                json.dump(meta, f)
 
         _write_state_and_meta(self.modelEncoder, encodDir)
         _write_state_and_meta(self.modelDecoder, decodDir)
@@ -202,6 +252,9 @@ class torchAAE(torchAE):
             disc_anneal = 0.5
 
         b, sumRloss, sumLloss, sumTloss = [0]*4
+        n_ae_steps, n_disc_steps = 0, 0
+        n_batches = len(training_generator)
+        print_every = max(1, n_batches // 20)
         for i, batch in enumerate(training_generator):
             aeTrain = random.random()
             autoEncodOptimizer.zero_grad()
@@ -216,6 +269,7 @@ class torchAAE(torchAE):
 
             if pre_train:
                 i = 2
+                n_ae_steps += 1
 
                 # Decoding
                 recon_x = self.modelDecoder(z, X)
@@ -234,6 +288,7 @@ class torchAAE(torchAE):
 
             elif aeTrain > disc_anneal:  # Train AE
                 i = 2
+                n_ae_steps += 1
                 # Decoding
                 recon_x = self.modelDecoder(z, X)
 
@@ -258,19 +313,23 @@ class torchAAE(torchAE):
 
             else:  # Train Discriminator
                 i = 3
+                n_disc_steps += 1
 
-                # Train discriminator to class generated samples as fake
-                predDiscrim = self.modelDiscriminator(z)
+                # Detach z so encoder receives no gradient from discriminator step
+                z_sg = z.detach()
+
+                # Train discriminator to classify encoder samples as fake
+                predDiscrim = self.modelDiscriminator(z_sg)
                 latLoss = discrimCriterion(
-                    predDiscrim, torch.zeros(z.shape[0], 1, device=device))
+                    predDiscrim, torch.zeros(z_sg.shape[0], 1, device=device))
 
-                # Train discriminator to class prior samples as real
+                # Train discriminator to classify prior samples as real
                 predDiscrim = self.modelDiscriminator(
-                    torch.randn(z.shape[0], 128, device=device))
+                    torch.randn(z_sg.shape[0], self.latentSize, device=device))
                 discrmloss = discrimCriterion(
-                    predDiscrim, torch.ones(z.shape[0], 1, device=device))
+                    predDiscrim, torch.ones(z_sg.shape[0], 1, device=device))
 
-                # Total loss
+                # Total discriminator loss
                 loss = 0.5*latLoss.to(device) + 0.5*discrmloss.to(device)
                 bceLoss = 0.0
                 latLoss = 0.0
@@ -289,32 +348,35 @@ class torchAAE(torchAE):
                     self.modelDiscriminator.parameters(), 0.5)
                 discrimOptimizer.step()
 
-                # Regularize encoder/generator
-                # z = self.modelEncoder(X)
-                # predDiscrim = self.modelDiscriminator(z) # Pass latent to newly updated discriminator
-                # regLoss = discrimCriterion( predDiscrim, torch.ones( z.shape[0], 1, device=device) ) # Train generator to fool discriminator
-                # sumLloss += regLoss.detach().item()
-                # lLoss = str(np.round(regLoss.detach().item(), 4))
-                # regLoss.backward()
-                # nn.utils.clip_grad_norm_(self.modelEncoder.parameters(), 0.5)
-                # generatorOptimizer.step()
+                # Generator step: train encoder to fool the just-updated discriminator
+                generatorOptimizer.zero_grad()
+                z_gen = self.modelEncoder(X)
+                predDiscrim = self.modelDiscriminator(z_gen)
+                regLoss = discrimCriterion(predDiscrim, torch.ones(z_gen.shape[0], 1, device=device))
+                sumLloss += regLoss.detach().item()
+                lLoss = str(np.round(regLoss.detach().item(), 4))
+                regLoss.backward()
+                nn.utils.clip_grad_norm_(self.modelEncoder.parameters(), 0.5)
+                generatorOptimizer.step()
+                del z_gen, regLoss, predDiscrim
 
-            print(" "*100, end="\r")
-            print("\t\tBatch:", b, b+self.batchSize, "\tLoss:", np.round(loss.item(), 3), "\tBCE:", bceLoss, "\tlat:",
-                  lLoss, "\tAnneal:", np.round(disc_anneal, 3), np.round(aeTrain, 3), "\t\t\t\t\t", " "*20, end="\r")
             b += self.batchSize
+            batch_num = b // self.batchSize
+            if batch_num % print_every == 0 or batch_num == n_batches:
+                pct = 100.0 * batch_num / n_batches
+                print(f"\t\t  [{batch_num}/{n_batches} {pct:.0f}%]  loss={np.round(loss.item(), 3)}  recon={bceLoss}  lat={lLoss}  anneal={np.round(disc_anneal, 3)}", end="\r")
 
         autoEncodOptimizer.zero_grad()
         del loss, latLoss, recon_x, z, X, Y, batch
         torch.cuda.empty_cache()
 
-        meanRloss = np.round(sumRloss / np.ceil(b/self.batchSize)/2, 3)
-        meanTloss = np.round(sumTloss / np.ceil(b/self.batchSize), 3)
-        meanLloss = np.round(sumLloss / np.ceil(b/self.batchSize)/2, 3)
+        meanRloss = np.round(sumRloss / max(n_ae_steps, 1), 3)
+        meanTloss = np.round(sumTloss / max(n_ae_steps, 1), 3)
+        meanLloss = np.round(sumLloss / max(n_ae_steps + n_disc_steps, 1), 3)
 
         return meanRloss, meanLloss, meanTloss
 
-    def epoch_eval(self, evaluate_generator, epoch=0, SMILES_eval="", eval_scheme=None):
+    def epoch_eval(self, evaluate_generator, epoch=0, SMILES_eval="", eval_scheme=None, isFinalEpoch=False):
         if eval_scheme is None:
             eval_scheme = []
 
@@ -374,7 +436,7 @@ class torchAAE(torchAE):
 
             # prior
             predDiscrim = self.modelDiscriminator(
-                torch.randn(z.shape[0], 128, device=device))
+                torch.randn(z.shape[0], self.latentSize, device=device))
 
             discrmPloss = discrimCriterion(
                 predDiscrim, torch.ones(z.shape[0], 1, device=device))
@@ -399,7 +461,7 @@ class torchAAE(torchAE):
 
         for extraMetric in eval_scheme:
             metricResults[extraMetric.name()] = extraMetric.eval(
-                epoch, self, SMILES_eval)
+                epoch, self, SMILES_eval, isFinalEpoch=isFinalEpoch)
 
         return losses, metricResults
 
@@ -450,17 +512,17 @@ class torchAAE(torchAE):
         # Optimizers
         autoEncodOptimizer = optim.Adam(list(self.modelEncoder.parameters(
         )) + list(self.modelDecoder.parameters()), lr=learn_rate)
-        # generatorOptimizer = optim.Adam(self.modelEncoder.parameters(), lr=learn_rate)
-        # decoderOptimizer = optim.Adam(self.modelDecoder.parameters(), lr=learn_rate)
+        generatorOptimizer = optim.Adam(self.modelEncoder.parameters(), lr=learn_rate)
+        disc_lr = learn_rate * self.config["trainConfigs"].get("disc_lr_mult", 1.0)
         discrimOptimizer = optim.Adam(
-            self.modelDiscriminator.parameters(), lr=learn_rate)
+            self.modelDiscriminator.parameters(), lr=disc_lr)
 
         autoEncodScheduler = torch.optim.lr_scheduler.StepLR(
-            autoEncodOptimizer, 20, 0.5)
-        # generatorScheduler = torch.optim.lr_scheduler.StepLR(generatorOptimizer, 20, 0.5)
-        # decoderScheduler = torch.optim.lr_scheduler.StepLR(decoderOptimizer, 20, 0.5)
+            autoEncodOptimizer, step_size=40, gamma=0.7)
+        generatorScheduler = torch.optim.lr_scheduler.StepLR(
+            generatorOptimizer, step_size=40, gamma=0.7)
         discrimScheduler = torch.optim.lr_scheduler.StepLR(
-            discrimOptimizer, 20, 0.5)
+            discrimOptimizer, step_size=40, gamma=0.7)
 
         # Results
         dicTrain = {"validation_loss": {"total": [], "recon": [], "lat": [], "discr": []},
@@ -488,25 +550,29 @@ class torchAAE(torchAE):
                           "lat:", losses["meanLloss"], losses["meanDzloss"], "discrP:", losses["meanDploss"], "\n")
 
         for epoch in range(1, epochs+1):
-            print("\tEpoch: ", epoch, "/", epochs, sep="", end="\n")
+            print(f"\tEpoch {epoch}/{epochs}")
+            t_epoch = time.perf_counter()
 
             ## Train ##
             meanRloss, meanLloss, meanTloss = self.epoch_train(
-                training_generator, autoEncodOptimizer, discrimOptimizer, None, epoch=epoch, disc_anneal=disc_anneal)
+                training_generator, autoEncodOptimizer, discrimOptimizer, generatorOptimizer, epoch=epoch, disc_anneal=disc_anneal)
 
             dicTrain["training_loss"]["recon"].append(meanRloss)
             dicTrain["training_loss"]["lat"].append(meanLloss)
             dicTrain["training_loss"]["total"].append(meanTloss)
 
-            print("\n\t\tTrain:\tMean loss:", meanTloss,
-                  "\tBCE:", meanRloss, "lat:", meanLloss)
+            lr = autoEncodOptimizer.param_groups[0]['lr']
+            t_train = time.perf_counter() - t_epoch
+            print(f"\n\t\tTrain:  loss={meanTloss}  recon={meanRloss}  lat={meanLloss}  lr={lr:.2e}  [{t_train:.0f}s]")
 
             ## Eval ##
             if X_eval is not None and Y_eval is not None:
                 print("\t\tEval:", end="\r")
 
+                t_eval = time.perf_counter()
                 losses, dicEvals[epoch] = self.epoch_eval(
-                    evaluate_generator, epoch=epoch, SMILES_eval=SMILES_eval, eval_scheme=eval_scheme)
+                    evaluate_generator, epoch=epoch, SMILES_eval=SMILES_eval,
+                    eval_scheme=eval_scheme, isFinalEpoch=(epoch == epochs))
 
                 dicTrain["validation_loss"]["recon"].append(
                     losses["meanRloss"])
@@ -516,18 +582,14 @@ class torchAAE(torchAE):
                 dicTrain["validation_loss"]["total"].append(
                     losses["meanTloss"])
 
-                print("\t\tEval: \tMean loss:", losses["meanTloss"], "\tBCE:", losses["meanRloss"], "lat:",
-                      losses["meanLloss"], "discrZ:", losses["meanDzloss"], "discrP:", losses["meanDploss"])
+                t_eval = time.perf_counter() - t_eval
+                print(f"\t\tEval:   loss={losses['meanTloss']}  recon={losses['meanRloss']}  lat={losses['meanLloss']}  discrZ={losses['meanDzloss']}  discrP={losses['meanDploss']}  [{t_eval:.0f}s]")
 
                 if "reconstruction" in dicEvals[epoch]:
-                    print("\t\t\tmean char reconstruction:\t",
-                          dicEvals[epoch]["reconstruction"][0], "%")
-                    print("\t\t\ttotal valid reconstructed:\t",
-                          dicEvals[epoch]["reconstruction"][1], "%")
+                    print(f"\t\t\tchar recon: {dicEvals[epoch]['reconstruction'][0]}%  valid: {dicEvals[epoch]['reconstruction'][1]}%")
 
             autoEncodScheduler.step()
-            # generatorScheduler.step()
-            # decoderScheduler.step()
+            generatorScheduler.step()
             discrimScheduler.step()
 
             print("")
@@ -536,21 +598,23 @@ class torchAAE(torchAE):
 
         return dicTrain, dicEvals
 
-    def reconstructLatent(self, latentVectors, maxLen=100, device="cuda"):
+    def reconstructLatent(self, latentVectors, maxLen=-1, temperature=1.0, device="cuda"):
         # Initial values
+        if maxLen < 0:
+            maxLen = self.strLength
         h = None
         w = torch.tensor(self.notation.startInt,
                          device=device).repeat(self.batchSize)
         x = torch.tensor([self.notation.padInt],
-                         device=device).repeat(self.batchSize, 100)
+                         device=device).repeat(self.batchSize, maxLen)
         x[:, 0] = self.notation.startInt
 
-        for i in range(100):
+        for i in range(maxLen):
 
             pred, h = self.modelDecoder(
                 latentVectors, w.unsqueeze(-1), h_0=h, unrolled=True)
 
-            exp_preds = torch.exp(torch.log(pred.detach()[:, -1, :]) / 0.5)
+            exp_preds = torch.exp(torch.log(pred.detach()[:, -1, :]) / temperature)
             y = exp_preds / torch.sum(exp_preds, dim=-1, keepdim=True)
 
             w = torch.multinomial(y, 1)[:, 0]

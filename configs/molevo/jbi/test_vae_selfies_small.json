@@ -26,5 +26,5 @@
 	"docker": false,
 	"gpu": 1,
 	"threads":80,
-	"resultsPath":"generatedMols/"
+	"resultsPath":"results/"
 }

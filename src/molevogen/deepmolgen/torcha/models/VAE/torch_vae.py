@@ -1,5 +1,6 @@
 from molevogen.deepmolgen.representations import smUtils
 import numpy as np
+import time
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -15,7 +16,7 @@ rdBase.DisableLog('rdApp.error')
 try:
     from ..AE.torch_ae import torchAE
 
-except:
+except ImportError:
     from molevogen.deepmolgen.torcha.models.AE.torch_ae import torchAE
 
 
@@ -92,12 +93,52 @@ class torchVAE(torchAE):
                 self.validate_decoder_vocab_strict()
 
         elif isinstance(modelDir, list):
+            enc_path, dec_path = modelDir[0], modelDir[1]
+            enc_state, enc_meta = _state_and_meta_paths(enc_path)
+            dec_state, dec_meta = _state_and_meta_paths(dec_path)
+
+            use_state = (
+                (str(enc_path).endswith('.state.pt') or enc_state.exists())
+                and (str(dec_path).endswith('.state.pt') or dec_state.exists())
+            )
+            if str(enc_path).endswith('.state.pt'):
+                enc_state = Path(enc_path)
+                enc_meta = Path(str(enc_path).replace('.state.pt', '.meta.json'))
+            if str(dec_path).endswith('.state.pt'):
+                dec_state = Path(dec_path)
+                dec_meta = Path(str(dec_path).replace('.state.pt', '.meta.json'))
+
             if justDecoder:
-                self.modelDecoder = torch.load(modelDir[1])
+                if use_state and dec_state.exists() and dec_meta.exists():
+                    with open(dec_meta, 'r', encoding='utf-8') as f:
+                        meta = json.load(f)
+                    self.notation.charToInt = meta['charToInt']
+                    self.modelDecoder = self.decoder(
+                        self.batchSize, self.strLength, self.notation, self.latentSize)
+                    self.modelDecoder.load_state_dict(
+                        torch.load(dec_state, map_location='cpu'))
+                    self.validate_decoder_vocab_strict()
+                else:
+                    self.modelDecoder = torch.load(dec_path)
+                    self.validate_decoder_vocab_strict()
                 return
 
-            self.modelEncoder = torch.load(modelDir[0], weights_only=False)
-            self.modelDecoder = torch.load(modelDir[1], weights_only=False)
+            if use_state and enc_state.exists() and enc_meta.exists() and dec_state.exists() and dec_meta.exists():
+                with open(dec_meta, 'r', encoding='utf-8') as f:
+                    dec_meta_d = json.load(f)
+                self.notation.charToInt = dec_meta_d['charToInt']
+                self.modelEncoder = self.encoder(
+                    self.batchSize, self.strLength, self.notation, self.latentSize)
+                self.modelDecoder = self.decoder(
+                    self.batchSize, self.strLength, self.notation, self.latentSize)
+                self.modelEncoder.load_state_dict(
+                    torch.load(enc_state, map_location='cpu'))
+                self.modelDecoder.load_state_dict(
+                    torch.load(dec_state, map_location='cpu'))
+                self.validate_decoder_vocab_strict()
+            else:
+                self.modelEncoder = torch.load(enc_path, weights_only=False)
+                self.modelDecoder = torch.load(dec_path, weights_only=False)
 
         elif modelDir is None:
             self.modelEncoder = self.encoder(
@@ -140,9 +181,6 @@ class torchVAE(torchAE):
             else:
                 encodDir = modelDir[0]
                 decodDir = modelDir[1]
-
-        torch.save(self.modelEncoder, str(encodDir))
-        torch.save(self.modelDecoder, str(decodDir))
 
         def _write_state_and_meta(module, target_path):
             base = Path(target_path).with_suffix('')
@@ -189,7 +227,12 @@ class torchVAE(torchAE):
         else:
             kl_anneal = 0.5
 
+        free_bits = self.config["trainConfigs"].get("free_bits", 0.0)
+        word_dropout = self.config["trainConfigs"].get("word_dropout", 0.0)
+
         b, sumRloss, sumKloss, sumTloss = [0]*4
+        n_batches = len(training_generator)
+        print_every = max(1, n_batches // 20)
         for batch in training_generator:
 
             encoderOptimizer.zero_grad()
@@ -201,12 +244,27 @@ class torchVAE(torchAE):
             # Encoding
             z, mu, logvar = self.modelEncoder(X)
 
+            # Word dropout: randomly zero-out decoder input tokens to force z usage
+            # (Bowman et al. 2016 — "Generating Sentences from a Continuous Space")
+            if word_dropout > 0:
+                X_dec = X.clone()
+                # For one-hot (B, seq, vocab): zero-out entire token positions
+                if X_dec.dim() == 3:
+                    mask = torch.rand(X_dec.size(0), X_dec.size(1), 1, device=device) < word_dropout
+                    X_dec = X_dec.masked_fill(mask, 0.0)
+                # For integer indices (B, seq): replace with padInt
+                elif X_dec.dim() == 2:
+                    mask = torch.rand_like(X_dec.float()) < word_dropout
+                    X_dec = X_dec.masked_fill(mask, self.notation.padInt)
+            else:
+                X_dec = X
+
             # Decoding
             if random.random() < tf_anneal:
                 recon_x = self.modelDecoder(
                     z, target=Y, teacher=True)  # Teacher forcing
             else:
-                recon_x = self.modelDecoder(z, target=X)
+                recon_x = self.modelDecoder(z, target=X_dec)
 
             # Reconstruction loss
             loss = -(Y * torch.log(torch.clamp(recon_x, 1e-9, 1 - 1e-9))
@@ -215,8 +273,12 @@ class torchVAE(torchAE):
             bceLoss = str(np.round(loss.detach().item(), 4))
 
             # Kullback–Leibler divergence loss
-            KLD = -0.5 * torch.mean(1 + logvar -
-                                    mu.pow(2) - logvar.exp()) * kl_anneal
+            if free_bits > 0:
+                kld_per_dim = -0.5 * (1 + logvar - mu.pow(2) - logvar.exp()).mean(dim=0)
+                KLD = kld_per_dim.clamp(min=free_bits).mean() * kl_anneal
+            else:
+                KLD = -0.5 * torch.mean(1 + logvar -
+                                        mu.pow(2) - logvar.exp()) * kl_anneal
             sumKloss += KLD.detach().item() / kl_anneal
             kldLoss = str(np.round(KLD.detach().item(), 4))
 
@@ -232,10 +294,11 @@ class torchVAE(torchAE):
             encoderOptimizer.step()
             decoderOptimizer.step()
 
-            print(" "*100, end="\r")
-            print("\t\tBatch:", b, b+self.batchSize, "\tLoss:", np.round(loss.item(), 3), "\tBCE:", bceLoss, "\tKLD:", kldLoss, "/",
-                  str(np.round(KLD.detach().item()/kl_anneal, 4)), "\tkl_anneal:", np.round(kl_anneal, 3), "\t\t\t\t\t", " "*20, end="\r")
             b += self.batchSize
+            batch_num = b // self.batchSize
+            if batch_num % print_every == 0 or batch_num == n_batches:
+                pct = 100.0 * batch_num / n_batches
+                print(f"\t\t  [{batch_num}/{n_batches} {pct:.0f}%]  loss={np.round(loss.item(), 4)}  recon={bceLoss}  KLD={kldLoss}  β={np.round(kl_anneal, 3)}", end="\r")
 
         encoderOptimizer.zero_grad()
         decoderOptimizer.zero_grad()
@@ -248,7 +311,7 @@ class torchVAE(torchAE):
 
         return meanRloss, meanKloss, meanTloss
 
-    def epoch_eval(self, evaluate_generator, epoch=0, SMILES_eval="", eval_scheme=None):
+    def epoch_eval(self, evaluate_generator, epoch=0, SMILES_eval="", eval_scheme=None, isFinalEpoch=False):
 
         if eval_scheme is None:
             eval_scheme = []
@@ -306,7 +369,7 @@ class torchVAE(torchAE):
 
         for extraMetric in eval_scheme:
             metricResults[extraMetric.name()] = extraMetric.eval(
-                epoch, self, SMILES_eval)
+                epoch, self, SMILES_eval, isFinalEpoch=isFinalEpoch)
 
         return losses, metricResults
 
@@ -356,6 +419,17 @@ class torchVAE(torchAE):
         decoderOptimizer = optim.Adam(
             self.modelDecoder.parameters(), lr=learn_rate)
 
+        # LR warmup: ramp from learn_rate/10 to learn_rate over warmup_epochs
+        warmup_epochs = self.config["trainConfigs"].get("warmup_epochs", 0)
+        if warmup_epochs > 0:
+            enc_warmup = torch.optim.lr_scheduler.LinearLR(
+                encoderOptimizer, start_factor=0.1, total_iters=warmup_epochs)
+            dec_warmup = torch.optim.lr_scheduler.LinearLR(
+                decoderOptimizer, start_factor=0.1, total_iters=warmup_epochs)
+        else:
+            enc_warmup = None
+            dec_warmup = None
+
         # Results
         dicTrain = {"validation_loss": {"total": [], "recon": [], "KLD": []},
                     "training_loss": {"total": [], "recon": [], "KLD": []}}
@@ -363,7 +437,8 @@ class torchVAE(torchAE):
         dicEvals = {epoc: {} for epoc in range(1, epochs+1)}
 
         for epoch in range(1, epochs+1):
-            print("\tEpoch: ", epoch, "/", epochs, sep="", end="\n")
+            print(f"\tEpoch {epoch}/{epochs}")
+            t_epoch = time.perf_counter()
 
             ## Train ##
             meanRloss, meanKloss, meanTloss = self.epoch_train(
@@ -373,15 +448,19 @@ class torchVAE(torchAE):
             dicTrain["training_loss"]["KLD"].append(meanKloss)
             dicTrain["training_loss"]["total"].append(meanTloss)
 
-            print("\n\t\tTrain:\tMean loss:", meanTloss, "\tBCE:", meanRloss, "KLD:", np.round(
-                meanKloss * smUtils.sigmoid(epoch), 3), "/", meanKloss)
+            lr = encoderOptimizer.param_groups[0]['lr']
+            beta = np.round(smUtils.sigmoid(epoch), 3)
+            t_train = time.perf_counter() - t_epoch
+            print(f"\n\t\tTrain:  loss={meanTloss}  recon={meanRloss}  KLD={meanKloss} (β={beta})  lr={lr:.2e}  [{t_train:.0f}s]")
 
             ## Eval ##
             if X_eval is not None and Y_eval is not None:
                 print("\t\tEval:", end="\r")
 
+                t_eval = time.perf_counter()
                 losses, dicEvals[epoch] = self.epoch_eval(
-                    evaluate_generator, epoch=epoch, SMILES_eval=SMILES_eval, eval_scheme=eval_scheme)
+                    evaluate_generator, epoch=epoch, SMILES_eval=SMILES_eval,
+                    eval_scheme=eval_scheme, isFinalEpoch=(epoch == epochs))
 
                 dicTrain["validation_loss"]["recon"].append(
                     losses["meanRloss"])
@@ -389,68 +468,17 @@ class torchVAE(torchAE):
                 dicTrain["validation_loss"]["total"].append(
                     losses["meanTloss"])
 
-                print("\t\tEval: \tMean loss:",
-                      losses["meanTloss"], "\tBCE:", losses["meanRloss"], "KLD:", losses["meanKloss"])
+                t_eval = time.perf_counter() - t_eval
+                print(f"\t\tEval:   loss={losses['meanTloss']}  recon={losses['meanRloss']}  KLD={losses['meanKloss']}  [{t_eval:.0f}s]")
+
+            # Step LR warmup schedulers
+            if enc_warmup is not None:
+                enc_warmup.step()
+                dec_warmup.step()
 
             print("")
 
         return dicTrain, dicEvals
-
-    def reconstructLatentBeam(self, latentVectors, maxLen=100, device="cuda"):
-        h = self.modelDecoder.init_hidden()  # type: ignore
-        for hidden in h:
-            hidden.detach_()
-        width = 5
-        hidns = [h] * width
-        tries = torch.zeros((width, self.batchSize, 100))
-        probs = torch.ones((width, self.batchSize, 100))
-
-        for i in range(100):
-            for j in range(width):
-
-                recon_x, hidns[j] = self.modelDecoder.forward_step(  # type: ignore
-                    latentVectors, hidns[j])
-
-                if j > 0:
-                    recon_x[range(self.batchSize), 0,
-                            tries[j-1, :, i].long()] *= 0.25
-
-                exp_preds = torch.exp(torch.log(recon_x[:, 0, :]) / 0.5)
-                y = exp_preds / torch.sum(exp_preds, dim=-1, keepdim=True)
-
-                tries[j, :, i] = torch.multinomial(y, 1)[:, 0]
-                probs[j, :, i] = recon_x[range(
-                    self.batchSize), 0, tries[j, :, i].long()]
-
-                a = torch.zeros((recon_x.shape[0], recon_x.shape[2]))
-                a[range(len(a)), tries[j, :, i].long()] = 1
-                hidns[j][2] = a.unsqueeze(dim=0).contiguous().to(device)
-
-        return tries[torch.argmax(torch.cumprod(probs, dim=2)[:, :, 0], 0),  range(self.batchSize), :].tolist()
-
-    def reconstructLatent(self, latentVectors, maxLen=100, device="cuda"):
-        h = self.modelDecoder.init_hidden()  # type: ignore
-        for hidden in h:
-            hidden.detach_()
-        x = torch.tensor([self.notation.padInt],
-                         device=device).repeat(self.batchSize, 100)
-        x[:, 0] = self.notation.startInt
-
-        for i in range(100):
-            recon_x, h = self.modelDecoder.forward_step(
-                latentVectors, h)  # type: ignore
-
-            exp_preds = torch.exp(torch.log(recon_x[:, 0, :]) / 0.5)
-            y = exp_preds / torch.sum(exp_preds, dim=-1, keepdim=True)
-
-            w = torch.multinomial(y, 1)[:, 0]
-            x[:, i] = w
-
-            a = torch.zeros((recon_x.shape[0], recon_x.shape[2]))
-            a[range(len(a)), w.long()] = 1
-            h[2] = a.unsqueeze(dim=0).contiguous().to(device)
-
-        return x.tolist()
 
     def mols2latent(self, data):
         return self.modelEncoder(data)[0]

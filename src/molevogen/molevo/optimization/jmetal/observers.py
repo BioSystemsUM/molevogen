@@ -1,11 +1,12 @@
 from jmetal.core.observer import Observer
 from jmetal.lab.visualization import StreamingPlot
 from molevogen.molevo.optimization.ea import non_dominated_population
-from typing import List, TypeVar
+from typing import List, TypeVar, Optional
 import logging
 import numpy as np
 import copy
 import time
+from rdkit import Chem
 
 S = TypeVar('S')
 
@@ -13,8 +14,8 @@ S = TypeVar('S')
 class VisualizerObserver(Observer):
 
     def __init__(self,
-                 reference_front: List[S] = None,
-                 reference_point: list = None,
+                 reference_front: Optional[List[S]] = None,
+                 reference_point: Optional[list] = None,
                  display_frequency: float = 1.0,
                  non_dominated=True) -> None:
         self.figure = None
@@ -35,9 +36,9 @@ class VisualizerObserver(Observer):
                 if problem and problem.obj_labels:
                     axis_labels = problem.obj_labels
 
-                self.figure = StreamingPlot(reference_point=self.reference_point,
-                                            reference_front=self.reference_front,
-                                            axis_labels=axis_labels)
+                self.figure = StreamingPlot(reference_point=self.reference_point or [],
+                                            reference_front=self.reference_front or [],
+                                            axis_labels=axis_labels or [])
                 self.figure.plot(solutions)
 
             if (evaluations % self.display_frequency) == 0:
@@ -70,6 +71,10 @@ class PrintObjectivesStatObserver(Observer):
         self.display_frequency = frequency
         self.first = True
         self.stats_list = []
+        # Add timing tracking
+        self.start_time = time.time()
+        self.last_generation_time = None
+        self.generation_times = []
 
     def fitness_statistics(self, solutions, obj_directions):
         """Return the basic statistics of the population's fitness values.       
@@ -98,291 +103,14 @@ class PrintObjectivesStatObserver(Observer):
                                          'mean': avg_fit, 'median': med_fit, 'std': std_fit}
         return stats
 
-    def collect_evolution_metrics(self, population, generation):
-        """Collect metrics that can only be captured during evolution"""
-        evolution_stats = {
-            'generation': generation,
-            'timestamp': time.time(),  # Capture exact timing
-        }
-
-        try:
-            # 1. Population size variance (NSGA-III doesn't always maintain exact size)
-            evolution_stats['actual_population_size'] = len(population)
-            evolution_stats['expected_population_size'] = self.population_size
-            evolution_stats['size_variance'] = len(
-                population) - self.population_size
-
-            # 2. Objective statistics (fitness landscape)
-            if population and hasattr(population[0], 'objectives'):
-                objectives_matrix = [
-                    ind.objectives for ind in population if hasattr(ind, 'objectives')]
-                if objectives_matrix:
-                    import numpy as np
-                    obj_array = np.array(objectives_matrix)
-                    evolution_stats['objectives_mean'] = np.mean(
-                        obj_array, axis=0).tolist()
-                    evolution_stats['objectives_std'] = np.std(
-                        obj_array, axis=0).tolist()
-                    evolution_stats['objectives_min'] = np.min(
-                        obj_array, axis=0).tolist()
-                    evolution_stats['objectives_max'] = np.max(
-                        obj_array, axis=0).tolist()
-
-                    # Count evaluation failures (10000 scores indicate docking failures)
-                    failures = np.sum(obj_array == 10000, axis=0).tolist()
-                    evolution_stats['evaluation_failures'] = failures
-                    evolution_stats['failure_rate'] = [
-                        f/len(population) for f in failures]
-
-                    # 3. Pareto Front Analysis (critical for multi-objective molecular optimization)
-                    pareto_metrics = self.compute_pareto_front_metrics(
-                        obj_array, generation)
-                    evolution_stats.update(pareto_metrics)
-
-                    # 4. Molecular Diversity Metrics (can't be reconstructed from final populations)
-                    if self.model:
-                        diversity_metrics = self.compute_molecular_diversity_metrics(
-                            population, generation)
-                        evolution_stats.update(diversity_metrics)
-
-            # 5. Generation transition tracking
-            evolution_stats['total_individuals_seen'] = len(
-                self.evaluated_individuals)
-
-        except Exception as e:
-            evolution_stats['error'] = str(e)
-
-        return evolution_stats
-
-    def compute_pareto_front_metrics(self, objectives_matrix, generation):
-        """Compute Pareto front metrics critical for molecular multi-objective optimization"""
-        import numpy as np
-
-        pareto_stats = {}
-
-        try:
-            # 1. Pareto Front Identification (using simple dominance for efficiency)
-            pareto_front_indices = self.identify_pareto_front(
-                objectives_matrix)
-            pareto_solutions = objectives_matrix[pareto_front_indices]
-
-            pareto_stats['pareto_front_size'] = len(pareto_front_indices)
-            pareto_stats['pareto_front_ratio'] = len(
-                pareto_front_indices) / len(objectives_matrix)
-
-            # 2. Hypervolume approximation (critical for convergence analysis)
-            # Use reference point as worst values + margin
-            ref_point = np.max(objectives_matrix, axis=0) * 1.1
-            pareto_stats['reference_point'] = ref_point.tolist()
-
-            # Simple hypervolume approximation (exact calculation too expensive during evolution)
-            if len(pareto_solutions) > 0:
-                # Volume of bounding box of Pareto front
-                pareto_min = np.min(pareto_solutions, axis=0)
-                pareto_max = np.max(pareto_solutions, axis=0)
-                pareto_stats['pareto_front_volume'] = np.prod(
-                    pareto_max - pareto_min) if np.all(pareto_max > pareto_min) else 0.0
-
-                # Spread of Pareto front (diversity measure)
-                pareto_stats['pareto_front_spread'] = np.mean(
-                    pareto_max - pareto_min)
-                pareto_stats['pareto_front_range'] = (
-                    pareto_max - pareto_min).tolist()
-
-            # 3. Objective Space Coverage (how well we explore the trade-offs)
-            obj_ranges = np.max(objectives_matrix, axis=0) - \
-                np.min(objectives_matrix, axis=0)
-            pareto_stats['objective_space_coverage'] = obj_ranges.tolist()
-
-            # 4. Convergence Indicator (distance to ideal point)
-            # Best value for each objective
-            ideal_point = np.min(objectives_matrix, axis=0)
-            distances_to_ideal = [np.linalg.norm(
-                obj - ideal_point) for obj in objectives_matrix]
-            pareto_stats['mean_distance_to_ideal'] = np.mean(
-                distances_to_ideal)
-            pareto_stats['min_distance_to_ideal'] = np.min(distances_to_ideal)
-            pareto_stats['ideal_point'] = ideal_point.tolist()
-
-        except Exception as e:
-            pareto_stats['pareto_error'] = str(e)
-
-        return pareto_stats
-
-    def identify_pareto_front(self, objectives_matrix):
-        """Simple Pareto front identification for molecular objectives"""
-        import numpy as np
-
-        # Assuming minimization for all objectives (typical for molecular optimization)
-        pareto_front = []
-
-        for i, candidate in enumerate(objectives_matrix):
-            is_dominated = False
-            for j, other in enumerate(objectives_matrix):
-                if i != j:
-                    # Check if 'other' dominates 'candidate'
-                    if np.all(other <= candidate) and np.any(other < candidate):
-                        is_dominated = True
-                        break
-            if not is_dominated:
-                pareto_front.append(i)
-
-        return np.array(pareto_front)
-
-    def compute_molecular_diversity_metrics(self, population, generation):
-        """Compute molecular diversity metrics that change during evolution"""
-        diversity_stats = {}
-
-        try:
-            # Decode SMILES from population for diversity analysis
-            smiles_list = []
-            for individual in population:
-                if hasattr(individual, 'variables'):
-                    try:
-                        # Decode latent vector to SMILES
-                        decoded = self.model.decode([individual.variables])
-                        if decoded and len(decoded) > 0:
-                            smiles_list.append(decoded[0])
-                    except Exception:
-                        continue
-
-            if smiles_list:
-                # 1. Structural diversity (Tanimoto-based)
-                diversity_stats['unique_molecules'] = len(set(smiles_list))
-                diversity_stats['molecular_uniqueness'] = len(
-                    set(smiles_list)) / len(smiles_list)
-
-                # 2. Chemical space exploration (can't be reconstructed from final population)
-                diversity_stats['population_chemical_diversity'] = self.calculate_population_diversity(
-                    smiles_list)
-
-                # 3. Scaffold diversity (molecular frameworks)
-                diversity_stats['scaffold_diversity'] = self.calculate_scaffold_diversity(
-                    smiles_list)
-
-        except Exception as e:
-            diversity_stats['diversity_error'] = str(e)
-
-        return diversity_stats
-
-    def calculate_population_diversity(self, smiles_list):
-        """Calculate average pairwise Tanimoto distance"""
-        try:
-            from rdkit import Chem
-            from rdkit.Chem import DataStructs
-            from rdkit import DataStructs
-
-            # Generate fingerprints
-            fps = []
-            for smi in smiles_list:
-                mol = Chem.MolFromSmiles(smi)
-                if mol:
-                    fp = Chem.RDKFingerprint(mol)
-                    fps.append(fp)
-
-            if len(fps) < 2:
-                return 0.0
-
-            # Calculate average pairwise distance
-            distances = []
-            for i in range(len(fps)):
-                for j in range(i+1, len(fps)):
-                    similarity = DataStructs.TanimotoSimilarity(fps[i], fps[j])
-                    distances.append(1.0 - similarity)  # Convert to distance
-
-            return sum(distances) / len(distances) if distances else 0.0
-
-        except Exception:
-            return -1.0  # Error indicator
-
-    def calculate_scaffold_diversity(self, smiles_list):
-        """Calculate scaffold (molecular framework) diversity"""
-        try:
-            from rdkit import Chem
-            from rdkit.Chem.Scaffolds import MurckoScaffold
-
-            scaffolds = set()
-            valid_molecules = 0
-
-            for smi in smiles_list:
-                mol = Chem.MolFromSmiles(smi)
-                if mol:
-                    valid_molecules += 1
-                    try:
-                        scaffold = MurckoScaffold.GetScaffoldForMol(mol)
-                        if scaffold:
-                            scaffold_smi = Chem.MolToSmiles(scaffold)
-                            scaffolds.add(scaffold_smi)
-                    except Exception:
-                        continue
-
-            return len(scaffolds) / valid_molecules if valid_molecules > 0 else 0.0
-
-        except Exception:
-            return -1.0  # Error indicator
-
-    def store_pareto_front_molecules(self, population, generation):
-        """Store actual Pareto optimal molecules with their properties"""
-        try:
-            if not population or not hasattr(population[0], 'objectives'):
-                return
-
-            # Get objectives matrix
-            objectives_matrix = np.array(
-                [ind.objectives for ind in population if hasattr(ind, 'objectives')])
-            if len(objectives_matrix) == 0:
-                return
-
-            # Identify Pareto front
-            pareto_indices = self.identify_pareto_front(objectives_matrix)
-
-            # Store Pareto optimal molecules with full context
-            pareto_molecules = []
-            for idx in pareto_indices:
-                individual = population[idx]
-                molecule_data = {
-                    'generation': generation,
-                    'individual_index': idx,
-                    'objectives': individual.objectives.copy() if hasattr(individual, 'objectives') else None,
-                    'variables': individual.variables.copy() if hasattr(individual, 'variables') else None,
-                    'timestamp': time.time()
-                }
-
-                # Decode SMILES if model available
-                if self.model and hasattr(individual, 'variables'):
-                    try:
-                        decoded = self.model.decode([individual.variables])
-                        molecule_data['smiles'] = decoded[0] if decoded and len(
-                            decoded) > 0 else None
-                    except Exception:
-                        molecule_data['smiles'] = None
-
-                pareto_molecules.append(molecule_data)
-
-            # Store in history
-            pareto_entry = {
-                'generation': generation,
-                'pareto_front_size': len(pareto_molecules),
-                'total_population': len(population),
-                'pareto_molecules': pareto_molecules,
-                'timestamp': time.time()
-            }
-
-            self.pareto_front_history.append(pareto_entry)
-
-        except Exception as e:
-            # Store error info but don't crash
-            error_entry = {
-                'generation': generation,
-                'error': str(e),
-                'timestamp': time.time()
-            }
-            self.pareto_front_history.append(error_entry)
-
-    def stats_to_str(self, stats, evaluations, title=False):
+    def stats_to_str(self, stats, evaluations, title=False, problem=None, solutions=None, obj_directions=None):
         if title:
             title = "Eval(s)|"
         values = " {0:>6}|".format(evaluations)
+
+        # Calculate theoretical maximum score for MTB 4-objective optimization
+        theoretical_max = self.calculate_theoretical_max(stats, problem)
+        current_max = self.calculate_current_max(stats)
 
         for key in stats:
             s = stats[key]
@@ -393,19 +121,77 @@ class PrintObjectivesStatObserver(Observer):
                                                                                       s['median'],
                                                                                       s['mean'],
                                                                                       s['std'])
+
+        # Add theoretical maximum and current best summary
+        if theoretical_max > 0:
+            progress_pct = (current_max / theoretical_max) * 100
+            max_info = f"\n🎯 Best Score: {current_max:.3f}/{theoretical_max:.1f} | Progress: {progress_pct:.1f}%"
+            values += max_info
+
         if title:
             return title+"\n"+values
         else:
             return values
 
+    def calculate_theoretical_max(self, stats, problem):
+        """Calculate theoretical maximum score for known optimization problems"""
+        if not problem:
+            return 0
+
+        # Check if this is MTB multi-objective optimization
+        num_objectives = len(stats)
+        if num_objectives == 5 and hasattr(problem, 'obj_labels'):
+            # MTB 5-objective enhanced: MTB_Antimicrobial + Toxicity_Safety + Lipinski_Enhanced + QED+SA_Enhanced + Novelty_Filter = 5.0
+            return 5.0
+        elif num_objectives == 4 and hasattr(problem, 'obj_labels'):
+            # MTB 4-objective enhanced: MTB_Antimicrobial + Toxicity_Safety + Lipinski_Enhanced + QED+SA_Enhanced = 4.0
+            return 4.0
+        elif num_objectives == 1:
+            return 1.0  # Single objective
+        else:
+            return float(num_objectives)  # Default: assume 1.0 per objective
+
+    def calculate_current_max(self, stats):
+        """Calculate current maximum achievable score from best values"""
+        total_best = 0.0
+        for key in stats:
+            total_best += stats[key]['best']
+        return total_best
+
     def update(self, *args, **kwargs):
         evaluations = kwargs['EVALUATIONS']
         solutions = kwargs['SOLUTIONS']
         obj_directions = kwargs['PROBLEM'].obj_directions
+
+        # Calculate generation timing
+        current_time = time.time()
+        if self.last_generation_time is not None:
+            generation_duration = current_time - self.last_generation_time
+            self.generation_times.append(generation_duration)
+
         if (evaluations % self.display_frequency) == 0 and solutions:
             if type(solutions) == list:
                 stats = self.fitness_statistics(solutions, obj_directions)
-                message = self.stats_to_str(stats, evaluations, self.first)
+                problem = kwargs.get('PROBLEM', None)
+                message = self.stats_to_str(
+                    stats, evaluations, self.first, problem, solutions, obj_directions)
+
+                # Add generation timing info
+                if self.last_generation_time is not None:
+                    generation_duration = current_time - self.last_generation_time
+                    total_elapsed = current_time - self.start_time
+                    # Calculate current generation number (assuming population_size evaluations per generation)
+                    population_size = kwargs.get(
+                        'POPULATION_SIZE', 100)  # fallback
+                    current_generation = evaluations // population_size
+
+                    timing_info = f"\n⏱️  Generation {current_generation} completed in {generation_duration:.2f}s | Total: {total_elapsed:.2f}s"
+                    if len(self.generation_times) > 1:
+                        # Average of last 5 generations
+                        avg_time = np.mean(self.generation_times[-5:])
+                        timing_info += f" | Avg: {avg_time:.2f}s/gen"
+                    message += timing_info
+
                 self.stats_list.append(stats)
                 self.first = False
             else:
@@ -413,7 +199,16 @@ class PrintObjectivesStatObserver(Observer):
                 res = abs(fitness[0])
                 message = 'Evaluations: {}\tFitness: {}'.format(
                     evaluations, res)
+
+                # Add timing for single objective
+                if self.last_generation_time is not None:
+                    generation_duration = current_time - self.last_generation_time
+                    message += f" | Generation time: {generation_duration:.2f}s"
+
             print(message)
+
+        # Update last generation time
+        self.last_generation_time = current_time
 
 
 class PopulationObserver(Observer):
@@ -562,6 +357,158 @@ class PopulationObserver(Observer):
             pass
 
         return stats
+
+    def collect_evolution_metrics(self, population, generation):
+        """Collect metrics that can only be captured during evolution"""
+        evolution_stats = {
+            'generation': generation,
+            'timestamp': time.time(),
+        }
+
+        try:
+            evolution_stats['actual_population_size'] = len(population)
+            evolution_stats['expected_population_size'] = self.population_size
+            evolution_stats['size_variance'] = len(population) - self.population_size
+
+            if population and hasattr(population[0], 'objectives'):
+                objectives_matrix = [
+                    ind.objectives for ind in population if hasattr(ind, 'objectives')]
+                if objectives_matrix:
+                    obj_array = np.array(objectives_matrix)
+                    evolution_stats['objectives_mean'] = np.mean(obj_array, axis=0).tolist()
+                    evolution_stats['objectives_std'] = np.std(obj_array, axis=0).tolist()
+                    evolution_stats['objectives_min'] = np.min(obj_array, axis=0).tolist()
+                    evolution_stats['objectives_max'] = np.max(obj_array, axis=0).tolist()
+
+                    failures = np.sum(obj_array == 10000, axis=0).tolist()
+                    evolution_stats['evaluation_failures'] = failures
+                    evolution_stats['failure_rate'] = [f/len(population) for f in failures]
+
+                    pareto_metrics = self.compute_pareto_front_metrics(obj_array, generation)
+                    evolution_stats.update(pareto_metrics)
+
+                    if self.model:
+                        diversity_metrics = self.compute_molecular_diversity_metrics(
+                            population, generation)
+                        evolution_stats.update(diversity_metrics)
+
+            evolution_stats['total_individuals_seen'] = len(self.evaluated_individuals)
+
+        except Exception as e:
+            evolution_stats['error'] = str(e)
+
+        return evolution_stats
+
+    def compute_pareto_front_metrics(self, objectives_matrix, generation):
+        """Compute Pareto front metrics for molecular multi-objective optimization"""
+        pareto_stats = {}
+
+        try:
+            pareto_front_indices = self.identify_pareto_front(objectives_matrix)
+            pareto_solutions = objectives_matrix[pareto_front_indices]
+
+            pareto_stats['pareto_front_size'] = len(pareto_front_indices)
+            pareto_stats['pareto_front_ratio'] = len(pareto_front_indices) / len(objectives_matrix)
+
+            ref_point = np.max(objectives_matrix, axis=0) * 1.1
+            pareto_stats['reference_point'] = ref_point.tolist()
+
+            if len(pareto_solutions) > 0:
+                pareto_min = np.min(pareto_solutions, axis=0)
+                pareto_max = np.max(pareto_solutions, axis=0)
+                pareto_stats['pareto_front_volume'] = float(np.prod(
+                    pareto_max - pareto_min)) if np.all(pareto_max > pareto_min) else 0.0
+                pareto_stats['pareto_front_spread'] = float(np.mean(pareto_max - pareto_min))
+                pareto_stats['pareto_front_range'] = (pareto_max - pareto_min).tolist()
+
+            obj_ranges = np.max(objectives_matrix, axis=0) - np.min(objectives_matrix, axis=0)
+            pareto_stats['objective_space_coverage'] = obj_ranges.tolist()
+
+            ideal_point = np.min(objectives_matrix, axis=0)
+            distances_to_ideal = [np.linalg.norm(obj - ideal_point) for obj in objectives_matrix]
+            pareto_stats['mean_distance_to_ideal'] = float(np.mean(distances_to_ideal))
+            pareto_stats['min_distance_to_ideal'] = float(np.min(distances_to_ideal))
+            pareto_stats['ideal_point'] = ideal_point.tolist()
+
+        except Exception as e:
+            pareto_stats['pareto_error'] = str(e)
+
+        return pareto_stats
+
+    def compute_molecular_diversity_metrics(self, population, generation):
+        """Compute molecular diversity metrics that change during evolution"""
+        diversity_stats = {}
+
+        try:
+            smiles_list = []
+            for individual in population:
+                if hasattr(individual, 'variables'):
+                    try:
+                        decoded = self.model.decode([individual.variables])
+                        if decoded and len(decoded) > 0:
+                            smiles_list.append(decoded[0])
+                    except Exception:
+                        continue
+
+            if smiles_list:
+                diversity_stats['unique_molecules'] = len(set(smiles_list))
+                diversity_stats['molecular_uniqueness'] = len(set(smiles_list)) / len(smiles_list)
+                diversity_stats['population_chemical_diversity'] = self._calculate_population_diversity(
+                    smiles_list)
+                diversity_stats['scaffold_diversity'] = self._calculate_scaffold_diversity(
+                    smiles_list)
+
+        except Exception as e:
+            diversity_stats['diversity_error'] = str(e)
+
+        return diversity_stats
+
+    def _calculate_population_diversity(self, smiles_list):
+        """Calculate average pairwise Tanimoto distance"""
+        try:
+            from rdkit import Chem, DataStructs
+
+            fps = []
+            for smi in smiles_list:
+                mol = Chem.MolFromSmiles(smi)
+                if mol:
+                    fps.append(Chem.RDKFingerprint(mol))
+
+            if len(fps) < 2:
+                return 0.0
+
+            distances = []
+            for i in range(len(fps)):
+                for j in range(i + 1, len(fps)):
+                    distances.append(1.0 - DataStructs.TanimotoSimilarity(fps[i], fps[j]))
+
+            return sum(distances) / len(distances) if distances else 0.0
+        except Exception:
+            return -1.0
+
+    def _calculate_scaffold_diversity(self, smiles_list):
+        """Calculate scaffold (molecular framework) diversity"""
+        try:
+            from rdkit import Chem
+            from rdkit.Chem.Scaffolds import MurckoScaffold
+
+            scaffolds = set()
+            valid_molecules = 0
+
+            for smi in smiles_list:
+                mol = Chem.MolFromSmiles(smi)
+                if mol:
+                    valid_molecules += 1
+                    try:
+                        scaffold = MurckoScaffold.GetScaffoldForMol(mol)
+                        if scaffold:
+                            scaffolds.add(Chem.MolToSmiles(scaffold))
+                    except Exception:
+                        continue
+
+            return len(scaffolds) / valid_molecules if valid_molecules > 0 else 0.0
+        except Exception:
+            return -1.0
 
     def identify_pareto_front(self, objectives_matrix):
         """Simple Pareto front identification for molecular objectives"""

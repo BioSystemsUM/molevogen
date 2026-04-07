@@ -4,12 +4,11 @@ Created on Fri Jun  9 11:58:01 2023
 
 @author: aksha
 """
-import os 
-import pandas as pd 
-from rdkit.Chem import MolFromSmiles as smi2mol
-from rdkit import Chem
+import os
+import pandas as pd
 from rdkit import RDLogger
 from rdkit.Chem.Crippen import MolLogP
+from rdkit.Chem import MolFromSmiles as smi2mol
 from rdkit.Chem.Descriptors import ExactMolWt
 from rdkit.Chem.Lipinski import NumHAcceptors, NumHDonors
 import rdkit.Chem as rdc
@@ -20,35 +19,40 @@ from rdkit.Chem import QED
 from rdkit.Chem import Descriptors
 from rdkit.Chem import RDConfig
 import sys
+from rdkit import Chem
+from rdkit.Chem import RDConfig
+import os
+import sys
 sys.path.append(os.path.join(RDConfig.RDContribDir, 'SA_Score'))
-import sascorer
+import sascorer  # pylint: disable=import-error  # type: ignore
 
-import os    
+import os
 RDLogger.DisableLog('rdApp.*')
 
 file_dir = os.path.dirname(os.path.realpath(__file__))
 
 _mcf = pd.read_csv(os.path.join(file_dir, 'data/mcf.csv'))
-_pains = pd.read_csv(os.path.join(file_dir, 'data/wehi_pains.csv'), names=['smarts', 'names'])
-_filters = [Chem.MolFromSmarts(x) for x in pd.concat([_mcf, _pains], sort=True)['smarts'].values]
+_pains = pd.read_csv(os.path.join(
+    file_dir, 'data/wehi_pains.csv'), names=['smarts', 'names'])
+_filters = [Chem.MolFromSmarts(x) for x in pd.concat(
+    [_mcf, _pains], sort=True)['smarts'].values]
 
 
-
-inf = open(os.path.join(file_dir, 'data/pains.txt'), "r")
-sub_strct = [ line.rstrip().split(" ") for line in inf ]
-smarts = [ line[0] for line in sub_strct]
-desc = [ line[1] for line in sub_strct]
+with open(os.path.join(file_dir, 'data/pains.txt'), "r") as _inf:
+    sub_strct = [line.rstrip().split(" ") for line in _inf]
+smarts = [line[0] for line in sub_strct]
+desc = [line[1] for line in sub_strct]
 dic = dict(zip(smarts, desc))
 
 
 def lipinski_filter(smiles):
     mol = Chem.MolFromSmiles(smiles)
-    try: 
+    try:
         return MolLogP(mol) <= 5 and NumHAcceptors(mol) <= 10 and NumHDonors(mol) <= 5 and 100 <= ExactMolWt(mol) <= 500
-    except: 
+    except:
         return False
-    
-    
+
+
 def maximum_ring_size(mol):
     """
     Calculate maximum ring size of molecule
@@ -61,24 +65,23 @@ def maximum_ring_size(mol):
     return maximum_ring_size
 
 
-
 def passes_wehi_mcf(smi):
-    mol =  Chem.MolFromSmiles(smi)
+    mol = Chem.MolFromSmiles(smi)
     h_mol = Chem.AddHs(mol)
     if any(h_mol.HasSubstructMatch(smarts) for smarts in _filters):
-        return False 
-    else: 
+        return False
+    else:
         return True
-    
+
+
 def pains_filt(mol):
 
-    for k,v in dic.items():
-        subs = Chem.MolFromSmarts( k )
+    for k, v in dic.items():
+        subs = Chem.MolFromSmarts(k)
         if subs != None:
-            if mol.HasSubstructMatch( subs ):
-                mol.SetProp(v,k)
-    return [ prop for prop in mol.GetPropNames() ]
-
+            if mol.HasSubstructMatch(subs):
+                mol.SetProp(v, k)
+    return [prop for prop in mol.GetPropNames()]
 
 
 def substructure_violations(mol):
@@ -104,21 +107,26 @@ def substructure_violations(mol):
         "*=*=*=*",
         "*=[NH]",
         "[P,p]~[F,Cl,Br]",
-        "SS", 
-        "C#C", 
-        "C=C=C", 
-        "C=C=N", 
-        "NNN", 
-        "[*;R1]1~[*]~[*]~[*]1", 
-        "OOO", 
-        "[#8]1-[#6]2[#8][#6][#8][#6]12",                                                      # Epoxide group
-        "N=C=O",                                                                              # Isocyanate group
-        "C1CN1",                                                                              # Aziridine group 
-        "[#6](=[#8])[F,Cl,Br,I]",                                                             # Acyl halides
-        "[#6](=[#8])=[#6](-[#8])-[#6](=[#8])~[#8]",                                           # Quinone
-        "N(-[#6])=[#7]-[#8]"                                                                  # Nitrosamine
+        "SS",
+        "C#C",
+        "C=C=C",
+        "C=C=N",
+        "NNN",
+        "[*;R1]1~[*]~[*]~[*]1",
+        "OOO",
+        # Epoxide group
+        "[#8]1-[#6]2[#8][#6][#8][#6]12",
+        # Isocyanate group
+        "N=C=O",
+        # Aziridine group
+        "C1CN1",
+        # Acyl halides
+        "[#6](=[#8])[F,Cl,Br,I]",
+        # Quinone
+        "[#6](=[#8])=[#6](-[#8])-[#6](=[#8])~[#8]",
+        # Nitrosamine
+        "N(-[#6])=[#7]-[#8]"
     ]
-    
 
     for ni in range(len(forbidden_fragments)):
 
@@ -145,6 +153,7 @@ def filter_by_pattern(mol, pattern):
 
     return violation
 
+
 def filter_phosphorus(mol):
     """
     Check for presence of phopshorus fragment
@@ -158,16 +167,16 @@ def filter_phosphorus(mol):
             violation = True
 
     return violation
-    
-    
+
+
 def apply_filters(smi):
 
-    try: 
-        if 'Si' in smi or 'Sn' in smi: # Atoms not appropriate for docking calculations 
+    try:
+        if 'Si' in smi or 'Sn' in smi:  # Atoms not appropriate for docking calculations
             return False
-        
+
         mol = smi2mol(smi)
-        
+
         # Added after GDB-13 was filtered to get rid charged molecules
         if rdcmo.GetFormalCharge(mol) != 0:
             return False
@@ -185,20 +194,18 @@ def apply_filters(smi):
             return False
         elif substructure_violations(mol):
             return False
-        elif Descriptors.NumRotatableBonds(mol) > 10: 
+        elif Descriptors.NumRotatableBonds(mol) > 10:
             return False
-        elif Descriptors.TPSA(mol) > 140: 
-            return False 
-        elif passes_wehi_mcf(smi) == False: 
+        elif Descriptors.TPSA(mol) > 140:
             return False
-        elif len(pains_filt(mol)) != 0: 
+        elif passes_wehi_mcf(smi) == False:
             return False
-        else: 
-            return True 
-    except: 
-        return False 
-    
-    
+        elif len(pains_filt(mol)) != 0:
+            return False
+        else:
+            return True
+    except:
+        return False
 
 
 # Define a function to check if the SA score is < 4.5 and QED score is > 0.3
@@ -218,7 +225,7 @@ def is_good_molecule(smiles):
         return True
     else:
         return False
-    
+
 
 def process_molecule(smi):
     if is_good_molecule(smi) and apply_filters(smi) and lipinski_filter(smi):
@@ -227,10 +234,7 @@ def process_molecule(smi):
         return (smi, 'FAIL')
 
 
-
 if __name__ == '__main__':
     smi = 'C1=NC2=C(N=C1)C(=CC=N2)C1=CC=NC2=C1N=CN=C2'
     pass_filt = process_molecule(smi)
     print('Molecule: ', pass_filt)
-
-

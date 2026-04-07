@@ -1,4 +1,6 @@
-#
+# Adapted SAscore from rdkit to avoid zero division error when calculating the score for molecules with no fragments in the fragment score database.
+
+
 # calculation of synthetic accessibility score as described in:
 #
 # Estimation of Synthetic Accessibility Score of Drug-like Molecules based on Molecular Complexity and Fragment Contributions
@@ -63,9 +65,11 @@ def calculateScore(m):
         nf += v
         sfp = bitId
         score1 += _fscores.get(sfp, -4) * v
-    try: score1 /= nf
-    except ZeroDivisionError: score1 = 0.0
-    
+    try:
+        score1 /= nf
+    except ZeroDivisionError:
+        score1 = 0.0
+
     # features score
     nAtoms = m.GetNumAtoms()
     nChiralCenters = len(Chem.FindMolChiralCenters(m, includeUnassigned=True))
@@ -88,7 +92,8 @@ def calculateScore(m):
     if nMacrocycles > 0:
         macrocyclePenalty = math.log10(2)
 
-    score2 = 0. - sizePenalty - stereoPenalty - spiroPenalty - bridgePenalty - macrocyclePenalty
+    score2 = 0. - sizePenalty - stereoPenalty - \
+        spiroPenalty - bridgePenalty - macrocyclePenalty
 
     # correction for the fingerprint density
     # not in the original publication, added in version 1.1

@@ -33,5 +33,5 @@
 	"repeats":100,
 	"sampleQuantity":10240,
 	
-	"resultsPath":"generatedMols/"
+	"resultsPath":"results/"
 }

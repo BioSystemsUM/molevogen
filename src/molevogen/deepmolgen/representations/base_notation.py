@@ -127,10 +127,11 @@ class baseNotation():
             listSMILES = [self._toSMILESsingle(molStr) for molStr in listStr]
             listSMILES = [self._canonSMILES(smi) for smi in listSMILES]
         else:
-            mtPool = Pool(processes=16)
+            mtPool = Pool()
             listSMILES = mtPool.map(self._toSMILESsingle, listStr)
             listSMILES = mtPool.map(self._canonSMILES, listSMILES)
             mtPool.close()
+            mtPool.join()
 
         # Re-pad if input was padded
         if padded:
@@ -162,10 +163,11 @@ class baseNotation():
             listStr = [self._fromSMILESsingle(
                 smile) for smile in listSMILES]   # Single thread
         else:  # if more than 1024 molecules, use multi thread
-            mtPool = Pool(processes=16)
+            mtPool = Pool()
             listStr = mtPool.map(self._fromSMILESsingle,
                                  listSMILES)  # Multi thread
             mtPool.close()
+            mtPool.join()
 
         if padded:  # Pad to largest SMILES
             intVectors = self.toIntList(listStr)

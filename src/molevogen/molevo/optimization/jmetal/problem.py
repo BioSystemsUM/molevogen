@@ -16,10 +16,19 @@ class chemiSolution(Solution[float], SolutionInterface):
                                             number_of_objectives)
         self.lower_bound = lower_bound
         self.upper_bound = upper_bound
+        self._variables: List[float] = [0.0] * number_of_variables
+
+    @property
+    def variables(self) -> List[float]:
+        return self._variables
+
+    @variables.setter
+    def variables(self, values: List[float]) -> None:
+        self._variables = list(values)
 
     def __eq__(self, solution) -> bool:
         if isinstance(solution, self.__class__):
-            return self.variables.sort() == solution.variables.sort()
+            return sorted(self.variables) == sorted(solution.variables)
         return False
 
     # JMetal consideres all problems as minimization
@@ -71,7 +80,13 @@ class chemiSolution(Solution[float], SolutionInterface):
         return self.objectives
 
     def __str__(self):
-        return " ".join((self.variables))
+        return " ".join(map(str, self.variables))
+
+    def get_total_number_of_constraints(self) -> int:
+        return len(self.constraints)
+
+    def get_total_number_of_objectives(self) -> int:
+        return self.number_of_objectives
 
 
 class JMetalProblem(Problem[chemiSolution]):
@@ -82,6 +97,10 @@ class JMetalProblem(Problem[chemiSolution]):
         self.obj_directions = []
         self.obj_labels = []
         self.batched = batched
+        # Track ALL evaluated solutions (before selection) so none are lost
+        self.all_evaluated_solutions = []
+        self.all_evaluated_metadata = []  # list of (evaluation_count,)
+        self._evaluation_count = 0
         for f in self.problem.fevaluation:
             print('f:', f)
             self.obj_labels.append(str(f))
@@ -107,42 +126,47 @@ class JMetalProblem(Problem[chemiSolution]):
         candidate = solution.variables
         p = self.problem.evaluate_solution(candidate, self.batched)
 
-        # DEBUG: Print raw evaluation results
-        print(f"🔍 SINGLE EVAL DEBUG: Raw scores from problem: {p}")
-
-        for i in range(len(p)):
-            original_score = p[i]
+        for i, original_score in enumerate(p):
             # JMetalPy only deals with minimization problems
             if self.obj_directions[i] == self.MAXIMIZE:
-                solution.objectives[i] = -1 * p[i]
-                print(
-                    f"  Obj {i}: {original_score} -> {solution.objectives[i]} (MAXIMIZE, flipped)")
+                solution.objectives[i] = -1 * original_score
             else:
-                solution.objectives[i] = p[i]
-                print(
-                    f"  Obj {i}: {original_score} -> {solution.objectives[i]} (MINIMIZE, kept)")
+                solution.objectives[i] = original_score
 
-        print(f"🎯 FINAL: solution.objectives = {solution.objectives}")
+        # Capture every evaluated solution before selection can drop it
+        import copy
+        self._evaluation_count += 1
+        self.all_evaluated_solutions.append(copy.deepcopy(solution))
+        self.all_evaluated_metadata.append((self._evaluation_count,))
+
         return solution
 
-    def evaluate_batch(self, solution_list: List[chemiSolution]) -> chemiSolution:
+    def evaluate_batch(self, solution_list: List[chemiSolution]) -> List[chemiSolution]:
 
         listLatent = [solut.variables for solut in solution_list]
         listScores = self.problem.evaluate_solution(listLatent, self.batched)
 
         for i, solution in enumerate(solution_list):
-            for j in range(len(listScores[i])):
+            for j, score in enumerate(listScores[i]):
                 # JMetalPy only deals with minimization problems
                 if self.obj_directions[j] == self.MAXIMIZE:
-                    solution.objectives[j] = -1 * listScores[i][j]
+                    solution.objectives[j] = -1 * score
                 else:
-                    solution.objectives[j] = listScores[i][j]
+                    solution.objectives[j] = score
+
+        # Capture every evaluated solution before selection can drop it
+        import copy
+        for solution in solution_list:
+            self._evaluation_count += 1
+            self.all_evaluated_solutions.append(copy.deepcopy(solution))
+            self.all_evaluated_metadata.append((self._evaluation_count,))
 
         return solution_list
 
     def evaluate(self, solution):
         if self.batched:
-            return self.evaluate_batch(solution)
+            result = self.evaluate_batch([solution])
+            return result[0]
         return self.evaluate_single(solution)
 
     def name(self) -> str:

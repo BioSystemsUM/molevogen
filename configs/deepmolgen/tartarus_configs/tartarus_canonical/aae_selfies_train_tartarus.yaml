@@ -1,0 +1,41 @@
+# AAE + SELFIES — Train on Tartarus (canonical)
+task: mainTrain
+
+# Model
+model: mosesAAE
+notation: SELFIESnotation
+
+# Tokenization
+tokenization:
+  method: fixed_vocab
+
+# Preprocessing
+preprocessing:
+  padding: true
+  canonicalize: false
+  filter_invalid: true
+
+# Dataset
+dataset: tartarus_canonical
+
+# Training
+trainConfigs:
+  metrics:
+    - reconstructionMetric: 5
+    - samplingMetric: 5
+    - smoothnessMetric: 5
+    - checkpointSave: 1
+    - molecularPropertiesMetric: 5
+    - chemicalSpaceUMAPStable: 10
+    - latentSpaceMetric: 10
+    - generationQualityMetric: 5
+  teacher: false
+  latAnneal: false
+  epochs: 130
+  batchSize: 512
+  pre_train: 0
+
+# Hardware
+gpu: 6
+threads: 32
+docker: false

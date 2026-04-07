@@ -1,0 +1,32 @@
+name: KPGT
+channels:
+  - pytorch
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.8
+  - pytorch=1.13.1
+  - torchvision=0.14.1
+  - torchaudio=0.13.1
+  - pytorch-cuda=11.7
+  - cudatoolkit=11.7
+  - numpy
+  - scipy
+  - pandas
+  - scikit-learn
+  - matplotlib
+  - seaborn
+  - jupyter
+  - tqdm
+  - pip
+  - pip:
+      - dgl-cu117
+      - dglgo
+      - rdkit-pypi
+      - tensorboard
+      - ogb
+      - torch-geometric
+      - torch-scatter
+      - torch-sparse
+      - torch-cluster
+      - torch-spline-conv

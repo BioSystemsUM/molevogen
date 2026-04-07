@@ -1,0 +1,54 @@
+import numpy as np
+import pandas as pd
+
+from molevogen.molevo.caseStudies.case_study import caseStudy
+from molevogen.molevo.optimization.problem import chemicalProblem
+from molevogen.molevo.optimization.evaluation import (
+    logP, syntheticAccessibility, numberLargeRings, AggregatedSum
+)
+
+
+class casePlogP(caseStudy):
+    def __init__(self, configs):
+        super(casePlogP, self).__init__(configs)
+        self.name = "casePlogP"
+        self.resNames = "\tscore\tSMILES\n"
+
+    def objective(self, configInsi, multiObjective=False):
+        """ logP - SA - largeRings """
+        f1 = logP()
+        f2 = syntheticAccessibility()
+        f3 = numberLargeRings()
+
+        if not multiObjective:
+            f4 = AggregatedSum([f1, f2, f3], [1, -1, -1])
+            problem = chemicalProblem([f4], configs=configInsi)
+        else:
+            problem = chemicalProblem([f1, f2, f3], configs=configInsi)
+
+        objectiveFuncNames = "logP;SA;largeRings"
+        objectiveFunctions = [f1, f2, f3]
+        print("\nObjective: logP - SA - largeRings",
+              "Multi-objective" if multiObjective else "Single-objective")
+
+        return problem, objectiveFuncNames, objectiveFunctions
+
+    def parseResults(self):
+        self.bestScores = []
+        self.bestSMILES = []
+        for i in range(self.configs.repeats):
+            df = pd.read_csv(
+                self.results[i], sep=";", header=0, index_col=False)
+            df["score"] = df["logP"]-df["SA"]-df["largeRings"]
+
+            self.bestScores.append([np.max(df["score"])])
+            self.bestSMILES.append(
+                df[df["score"] == np.max(df["score"])]["SMILES"].values[0])
+
+
+class casePlogP_Multi(casePlogP):
+    def __init__(self, configs):
+        super(casePlogP_Multi, self).__init__(configs)
+        self.objective = lambda configInsi: super(casePlogP_Multi, self).objective(
+            configInsi=configInsi, multiObjective=True)
+        self.name = "casePlogP_Multi"

@@ -1,7 +1,5 @@
 from jmetal.util.generator import Generator
 from .problem import chemiSolution
-import random
-from ..problem import RealBounder
 
 
 class presetGenerator(Generator):
@@ -23,6 +21,10 @@ class presetGenerator(Generator):
         new_solution.variables = list(individual)
         self.curr += 1
         return new_solution
+
+    def reset(self) -> None:
+        """Reset the generator index back to the start of the population."""
+        self.curr = 0
 
 # class presetGenerator(Generator):
 #     def __init__(self, initial_population):

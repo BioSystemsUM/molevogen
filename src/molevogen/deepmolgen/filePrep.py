@@ -60,7 +60,7 @@ def removeBadSmiles(listaSMILES, outFile="", key=lambda x: x):
     return listaSMILESfinal
 
 
-def lengthDispersion(inFile, listaSMILES=[], toIntFunc=None):
+def lengthDispersion(inFile, listaSMILES=None, toIntFunc=None):
     """´Takes as input either a file directory "inFile", from which a SMILES list is read, 
         or the list of SMILES, if provided throught "listaSMILES". The last overrides the first
         Produces a graph depicting the frequency of each SMILES length. 
@@ -73,7 +73,7 @@ def lengthDispersion(inFile, listaSMILES=[], toIntFunc=None):
 
     smUtils.printTitle("Sizes distribution")
 
-    if len(listaSMILES) == 0:
+    if listaSMILES is None:
         listaSMILES = smUtils.readSmilesFile(inFile)
 
     if toIntFunc is None:

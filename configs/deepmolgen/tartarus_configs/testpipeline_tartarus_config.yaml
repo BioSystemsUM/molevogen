@@ -1,0 +1,40 @@
+# VAE + SMILES — Test pipeline on Tartarus (canonical)
+task: mainTrain
+
+# Model
+model: mosesVAE
+notation: SMILESnotation
+
+# Tokenization
+tokenization:
+  method: fixed_vocab
+
+# Preprocessing
+preprocessing:
+  padding: true
+  canonicalize: false
+  filter_invalid: true
+
+# Dataset
+dataset: tartarus_canonical
+
+# Training
+trainConfigs:
+  metrics:
+    - reconstructionMetric: 5
+    - samplingMetric: 5
+    - smoothnessMetric: 5
+    - checkpointSave: 1
+    - molecularPropertiesMetric: 5
+    - latentSpaceMetric: 10
+    - generationQualityMetric: 5
+    - chemicalSpaceUMAPStable: 10
+  teacher: false
+  latAnneal: true
+  epochs: 25
+  batchSize: 512
+
+# Hardware
+gpu: 3
+threads: 32
+docker: false

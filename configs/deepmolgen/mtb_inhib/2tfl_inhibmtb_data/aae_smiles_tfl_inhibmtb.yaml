@@ -1,0 +1,45 @@
+# AAE + SMILES — Transfer-learn on MTB inhibitor data
+task: mainTFL
+
+# Model (loads pre-trained checkpoint)
+model: mosesAAE
+notation: SMILESnotation
+name: checkpoint_100
+timetrained: REPLACE_WITH_TRAINING_TIMESTAMP
+
+# Transfer learning datasets
+transferLearn:
+  - path: data/mtb/smiles_active_h37rv_nr_mdr.smi
+  - epochs: 50
+
+# Preprocessing for TFL data
+# largest_fragment: strip salts/counterions, keep the largest organic fragment
+preprocessing:
+  filter_invalid: true
+  largest_fragment: true
+  canonicalize: true
+  remove_stereochemistry: true
+
+# Training
+trainConfigs:
+  metrics:
+    - finetuneMetric: 1
+    - checkpointSave: 1
+    - h37rvMetric:
+        epochTrigger: 10
+        gpu: 0
+        device: cuda
+    - generationQualityMetric: 10
+    - chemicalSpaceTSNEEvery5
+    - molecularPropertiesDualEvery10
+  teacher: false
+  latAnneal: false
+  batchSize: 256
+  #learn_rate: 0.0003
+
+# Hardware
+# Single GPU: use integer, e.g., gpu: 3
+# Multi-GPU: use list, e.g., gpu: [2, 3] for DataParallel on 2 GPUs
+gpu: 6
+threads: 80 # CPU threads for data loading
+docker: false # Not running in Docker

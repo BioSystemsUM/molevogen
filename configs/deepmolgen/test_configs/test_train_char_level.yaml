@@ -23,6 +23,7 @@ dataset: test_small
 trainPath: data/test/train_small.smiles
 validationPath: data/test/eval_small.smiles
 
+
 # Training hyperparameters
 trainConfigs:
   metrics:
@@ -38,6 +39,6 @@ trainConfigs:
 # Hardware configuration
 # Single GPU: use integer, e.g., gpu: 3
 # Multi-GPU: use list, e.g., gpu: [2, 3] for DataParallel on 2 GPUs
-gpu: [2, 3] # Use GPUs 2 and 3 with DataParallel
+gpu: 1
 threads: 80 # CPU threads for data loading
 docker: false # Not running in Docker

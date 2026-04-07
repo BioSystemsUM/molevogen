@@ -8,7 +8,6 @@ import warnings
 
 class SELFIESnotation(baseNotation):
     def __init__(self, listSMILESTrain=None):
-
         super(SELFIESnotation, self).__init__()
 
         if listSMILESTrain:
@@ -19,15 +18,18 @@ class SELFIESnotation(baseNotation):
             listSELFIES = []
             valid_count = 0
             error_count = 0
+            # Cache: maps original SMILES index → encoded SELFIES string (skip failures)
+            self._smiles_to_selfies_cache: dict = {}
 
             for i, smi in enumerate(listSMILESTrain):
                 try:
                     selfies_str = selfies.encoder(smi)
                     listSELFIES.append(selfies_str)
+                    self._smiles_to_selfies_cache[smi] = selfies_str
                     valid_count += 1
                 except Exception as e:
                     error_count += 1
-                    if error_count <= 10:  # Print first 10 errors for debugging
+                    if error_count <= 10:
                         print(
                             f"  Warning: Skipping invalid SMILES {i+1}: {smi} (Error: {e})")
                     elif error_count == 11:
@@ -48,6 +50,7 @@ class SELFIESnotation(baseNotation):
             print('Vocabulary:', self.charToInt)
         else:
             self.tokenizerFlag = False
+            self._smiles_to_selfies_cache: dict = {}
             self.charToInt = {
                 '[C]': 0, '[O]': 1, '[N]': 2, '[S]': 3, '[Cl]': 4, '[Br]': 5, '[P]': 6, '[F]': 7, '[I]': 8,
                 '[=C]': 9, '[=O]': 10, '[=N]': 11, '[=S]': 12, '[=P]': 13,
@@ -153,11 +156,17 @@ class SELFIESnotation(baseNotation):
         return processedList
 
     def fromSMILES(self, listSMILES):
+        """Convert SMILES strings → SELFIES tokens. Input must be SMILES."""
         results = []
         skipped_count = 0
         for i, s in enumerate(listSMILES):
             try:
-                selfies_str = self._fromSMILESsingle(s)
+                # Use cached encoding from __init__ if available (avoids re-encoding)
+                if s in self._smiles_to_selfies_cache:
+                    selfies_str = self._smiles_to_selfies_cache[s]
+                else:
+                    selfies_str = self._fromSMILESsingle(s)
+                    self._smiles_to_selfies_cache[s] = selfies_str
                 if self.tokenizerFlag:
                     results.append(self.tokenize(selfies_str))
                 else:

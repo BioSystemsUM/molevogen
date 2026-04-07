@@ -2,8 +2,6 @@ import copy
 from inspyred.ec.variators.crossovers import crossover
 from inspyred.ec.variators.mutators import mutator
 
-
-
 @crossover
 def one_point_crossover(random, mom, dad, args):    
     """
@@ -100,7 +98,7 @@ def gaussian_mutation(random,candidate, args):
     if random.random() < mut_rate:
         for i, m in enumerate(mutant):
             if random.random() < mut_gene_rate:
-                mutant[i] += random.gauss(mean, stdev) + m 
+                mutant[i] = m + random.gauss(mean, stdev)
         mutant = bounder(mutant, args)
     
     return mutant

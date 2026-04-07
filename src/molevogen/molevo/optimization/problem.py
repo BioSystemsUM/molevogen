@@ -1,7 +1,7 @@
 from collections import OrderedDict
-from loadModels import loadGenerativeModels, get_config_from_json
+from molevogen.molevo.utils.loadModels import loadGenerativeModels, get_config_from_json
 import numbers
-import collections
+import collections.abc
 from math import sqrt
 import numpy as np
 import torch
@@ -39,9 +39,9 @@ class RealBounder(object):
         if self.lower_bound is None or self.upper_bound is None:
             return candidate
         else:
-            if not isinstance(self.lower_bound, collections.Iterable):
+            if not isinstance(self.lower_bound, collections.abc.Iterable):
                 self.lower_bound = [self.lower_bound] * len(candidate)
-            if not isinstance(self.upper_bound, collections.Iterable):
+            if not isinstance(self.upper_bound, collections.abc.Iterable):
                 self.upper_bound = [self.upper_bound] * len(candidate)
             bounded_candidate = candidate
             for i, (c, lo, hi) in enumerate(zip(candidate, self.lower_bound, self.upper_bound)):
@@ -119,6 +119,7 @@ class chemicalProblem(Problem):
         self.config = configs
         self.bounder = RealBounder(self.dimensions, -10.0, 10.0)
         self.gen_model = None
+        self.temperature = configs.get("temperature", 0.5)
 
     def instanciate(self):
         self.gen_model = loadGenerativeModels(self.config)
@@ -150,7 +151,7 @@ class chemicalProblem(Problem):
 
         p = []
         c = to_array(latentVect)
-        decodMol = self.gen_model.latent2smiles(c)
+        decodMol = self.gen_model.latent2smiles(c, temperature=self.temperature)
 
         for f in self.fevaluation:
             p.append(f(decodMol, batched=False))
@@ -165,7 +166,7 @@ class chemicalProblem(Problem):
         """
 
         c = np.asarray(listLatent)
-        listSMILES = self.gen_model.latent2smiles(c)
+        listSMILES = self.gen_model.latent2smiles(c, temperature=self.temperature)
 
         listMols = [Chem.MolFromSmiles(smi) for smi in listSMILES]
 

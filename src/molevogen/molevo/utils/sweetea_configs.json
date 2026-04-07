@@ -1,0 +1,58 @@
+{
+	"exp_name": "SweetEA",
+
+	"ft_model_path": "./generativeModels/finetuned_model.h5",
+
+	"modelPath": "./generativeModels/trained_model.h5",
+
+	"sm2lat_path": "./generativeModels/sm2lat_model.h5",
+	"lat2states_path": "./generativeModels/lat2state_model.h5",
+	"sample_model_path": "./generativeModels/sample_model.h5",
+
+	"vmObject_path": "./vmObject",
+
+	"svm_path": "./predictiveModels/modelSVM.sav",
+	"rf_path": "./predictiveModels/modelRF.sav",
+	"dnn_path": "./predictiveModels/modelDNN.h5",
+
+	"lstm_dim": 64,
+	"latent_dim": 64,
+
+	"trainData": "./datasets/smiles_fl.smi",
+	"fraction": 1,
+	"maxlen": 110,
+	"minlen": 20,
+	"test_size": 0.1,
+
+	"finetuneData": "./datasets/sweet_filtered.smiles",
+	"ftfraction": 1,
+	"ftmaxlen": 110,
+	"ftminlen": 20,
+
+	"lrmonitor": "val_loss",
+	"factor": 0.5,
+	"patience": 10,
+	"min_lr": 0.000001,
+	"verbose": 1,
+	"epsilon": 1e-5,
+
+	"modelCheckpointPath": "./trainedModels/checkpoints/weights-best-model.hdf5",
+	"checkmonitor": "loss",
+	"mode": "min",
+
+	"traininglr": 0.005,
+	"training_loss": "categorical_crossentropy",
+	"epochs_training": 500,
+	"batch_size_training": 512,
+	"shuffle": true,
+
+	"ft_epochs": 50,
+	"ft_verbose": 1,
+	"ft_batch_size": 16,
+
+	"plot_training": true,
+
+	"sweet_prob": 0.5,
+	"mol_w_prob": 0.25,
+	"np_prob": 0.25
+}

@@ -1,0 +1,59 @@
+# Transformer VAE + SMILES — Pre-train on GuacaMol
+task: mainTrain
+
+# Model
+model: torchTransformerVAE
+notation: SMILESnotation
+
+# Tokenization
+tokenization:
+  method: char_level # Options: fixed_vocab, char_level, smilespe
+
+# Preprocessing
+preprocessing:
+  padding: true # Enable padding for fixed-length sequences
+  canonicalize: true # Canonicalize SMILES for consistency
+  remove_stereochemistry: false # Keep stereochemistry information (guacamol has no stereochemistry)
+  filter_invalid: true # Remove invalid SMILES before training
+
+# Dataset
+dataset: guacamol
+trainPath: data/guacamol/guacamol_train.smi
+validationPath: data/guacamol/guacamol_test.smi
+
+# Training
+trainConfigs:
+  metrics:
+    - reconstructionMetric: 10
+    - samplingMetric: 10
+    - checkpointSave: 5
+    - molecularPropertiesMetric: 5
+    - chemicalSpaceUMAPStable:
+        {
+          epochTrigger: 15,
+          landmarkSize: 3000,
+          landmark_presample: 200000,
+          bg_subsample: 30000,
+          use_full_tanimoto: false,
+          compute_train_percentiles: false,
+          fp_cache_path: data/guacamol/.umap_fp_cache_200k_s42.npz,
+        }
+    - latentSpaceMetric: 10
+    - generationQualityMetric: 10
+    - fcdMetric: { epochTrigger: 15 } # Fréchet ChemNet Distance vs training set
+    - mosesMetric: { finalOnly: true } # Full MOSES benchmarking suite vs validation set (final epoch only)
+    # Dict syntax: {metricName: epochTrigger} or {metricName: {param: value, ...}}
+  teacher: true # Teacher forcing enabled (annealed) — fixes exposure bias / low SMILES validity
+  latAnneal: true # KL annealing enabled
+  free_bits: 1.0 # Raised from 0.5: stronger floor prevents posterior collapse
+  n_memory_tokens: 8 # Raised from 4: stronger z conditioning in decoder cross-attention
+  epochs: 20
+  batchSize: 256 # Reduced from 512: more gradient steps per epoch, faster convergence
+  learn_rate: 0.0001 # Reduced from 3e-4: 3e-4 causes oscillation past ~epoch 20 for transformers
+
+# Hardware
+# Single GPU: use integer, e.g., gpu: 3
+# Multi-GPU: use list, e.g., gpu: [2, 3] for DataParallel on 2 GPUs
+gpu: 6 # Transformer VAE SMILES
+threads: 80 # CPU threads for data loading
+docker: false # Not running in Docker

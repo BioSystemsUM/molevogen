@@ -113,12 +113,16 @@ data/test/**/*.csv
 tmp/
 temp/
 *.tmp
+*.lock
+*.npz
+*.npy
 
 # Model weights
 *.pt
 *.pth
 *.ckpt
 *.weights
+*.sav
 
 # TensorBoard
 events.out.tfevents.*
@@ -137,6 +141,9 @@ Thumbs.db
 *.tar.gz
 *.zip
 *.gz
+
+# Predictive model training artifacts (extensionless pickled models, scalers, HP results)
+src/molevogen/molevo/predictiveModels/latestEnsemble/
 
 
 # Specific to this project

@@ -1,0 +1,47 @@
+{
+	"_description": "Enhanced 5-objective MTB optimization with novelty filter using SELFIES Prior VAE model",
+	"_model_type": "SELFIES Prior (epoch_47)",
+	"_objectives": "MTB(H37Rv+Resistant) + Toxicity + Lipinski_Enhanced + QED/SA_Strict + Novelty",
+	
+	"// === EXPERIMENT SETTINGS ===": "",
+	"exp_name": "MTB_5obj_SELFIES_prior",
+	"resultsPath": "results/MTB_5obj/SELFIES_prior/",
+	
+	"// === GENERATIVE MODEL (SELFIES VAE PRIOR) ===": "",
+	"model": ["mosesVAE_prior_SELFIES"],
+	"modelConfigs": ["generativeModels/MTB/SELFIES/prior/modelConfigs.pkl"],
+	"modelPath":[["generativeModels/MTB/SELFIES/prior/epoch_47/mosesVAE_TORCH_enc_2025-10-15_02-21-25checkpoint_47.pt",
+					"generativeModels/MTB/SELFIES/prior/epoch_47/mosesVAE_TORCH_dec_2025-10-15_02-21-25checkpoint_47.pt"]],
+	"dimensions": 128,
+	
+	"// === EVOLUTIONARY ALGORITHM ===": "",
+	"case": "evolveMTB",
+	"algorithm": "NSGAIII",
+	"_algorithm_note": "NSGAIII used for many-objective optimization (5 objectives). NSGAII degrades beyond 3 objectives.",
+	"multiObjective": true,
+	"generations": 50,
+	"repeats": 3,
+	
+	"// === POPULATION INITIALIZATION ===": "",
+	"init_pop_type": "random", 
+	"init_pop_size": 330,
+	
+	"// === MTB MODEL CONFIGURATION ===": "",
+	"mtb_deployment_dir": "predictiveModels/mtb_model_deployment/",
+	
+	"// === TOXICITY MODEL PATHS ===": "",
+	"toxModelWeightsPath": "predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5",
+	"toxModelJsonPath": "predictiveModels/tox21MultiDNNModel/model.json",
+	
+	"// === OBJECTIVE FUNCTION SETTINGS (ENHANCED) ===": "",
+	"_objective_1": "MTB antimicrobial activity: H37Rv+Resistant average (0-1, 1=ideal)",
+	"_objective_2": "Toxicity safety score (0-1, 1=non-toxic)", 
+	"_objective_3": "Lipinski enhanced: MW[250-500], LogP[-0.4,5], HBD≤5, HBA≤10, TPSA<140 (strict mode)",
+	"_objective_4": "QED+SA strict: QED≥0.55 AND SA≤3.5 (tightened thresholds)",
+	"_objective_5": "Novelty filter: Tanimoto ≤0.7 vs training set (prevents duplicates)",
+	
+	"// === SYSTEM SETTINGS ===": "",
+	"docker": false,
+	"gpu": 1,
+	"threads": 40
+}

@@ -1,0 +1,46 @@
+{
+	"_description": "Enhanced 5-objective MTB antimicrobial optimization using SMILES Prior VAE model",
+	"_model_type": "SMILES Prior (epoch_44)",
+	"_objectives": "MTB(H37Rv+Resistant) + Toxicity + Lipinski_Enhanced + QED/SA_Strict + Novelty",
+	
+	"// === EXPERIMENT SETTINGS ===": "",
+	"exp_name": "MTB_5obj_SMILES_prior",
+	"resultsPath": "results/MTB_5obj/SMILES_prior/",
+	
+	"// === GENERATIVE MODEL (SMILES VAE PRIOR) ===": "",
+	"model": ["mosesVAE_prior_SMILES"],
+	"modelConfigs": ["generativeModels/MTB/SMILES/prior/modelConfigs.pkl"],
+	"modelPath":[["generativeModels/MTB/SMILES/prior/epoch_44/mosesVAE_TORCH_enc_2025-10-15_01-36-28checkpoint_44.pt",
+					"generativeModels/MTB/SMILES/prior/epoch_44/mosesVAE_TORCH_dec_2025-10-15_01-36-28checkpoint_44.pt"]],
+	"dimensions": 128,
+	
+	"// === EVOLUTIONARY ALGORITHM ===": "",
+	"case": "evolveMTB",
+	"algorithm": "NSGAIII",
+	"multiObjective": true,
+	"generations": 50,
+	"repeats": 3,
+	
+	"// === POPULATION INITIALIZATION ===": "",
+	"init_pop_type": "random", 
+	"init_pop_size": 330,
+	
+	"// === MTB MODEL CONFIGURATION ===": "",
+	"mtb_deployment_dir": "predictiveModels/mtb_model_deployment/",
+	
+	"// === TOXICITY MODEL PATHS ===": "",
+	"toxModelWeightsPath": "predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5",
+	"toxModelJsonPath": "predictiveModels/tox21MultiDNNModel/model.json",
+	
+	"// === OBJECTIVE FUNCTION SETTINGS (ENHANCED) ===": "",
+	"_objective_1": "MTB antimicrobial activity: H37Rv+Resistant average (0-1, 1=ideal)",
+	"_objective_2": "Toxicity safety score (0-1, 1=non-toxic)", 
+	"_objective_3": "Lipinski enhanced: MW[250-500], LogP[-0.4,5], HBD≤5, HBA≤10, TPSA<140 (strict mode)",
+	"_objective_4": "QED+SA strict: QED≥0.55 AND SA≤3.5 (tightened thresholds)",
+	"_objective_5": "Novelty filter: Tanimoto ≤0.7 vs training set (prevents duplicates)",
+	
+	"// === SYSTEM SETTINGS ===": "",
+	"docker": false,
+	"gpu": 3,
+	"threads": 40
+}

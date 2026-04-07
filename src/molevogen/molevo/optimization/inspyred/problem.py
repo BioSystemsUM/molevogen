@@ -1,8 +1,6 @@
 from inspyred.ec.emo import Pareto
 
 
-
-
 class InspyredProblem:
     """Inspyred EA builder helper.
 

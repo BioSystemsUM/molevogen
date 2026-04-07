@@ -1,6 +1,4 @@
-# Placeholder - utils.constants doesn't exist yet
-# from molevogen.molevo.utils.constants import EAConstants
-
+from molevogen.molevo.utils.constants import EAConstants
 
 from .ea import Solution
 
@@ -19,14 +17,13 @@ except ImportError:
     print("jmetal not available")
 
 
-algorithms = {'inspyred': ['SA', 'GA', 'NSGAII'],
-              'jmetal': ['SA', 'GA', 'NSGAII', 'SPEA2', 'NSGAIII', 'GDE3']
-              }
+algorithms ={ 'inspyred' : ['SA','GA','NSGAII'],
+              'jmetal'   : ['SA','GA','NSGAII','SPEA2','NSGAIII', 'GDE3']
+            }
 
 
 default_engine = None
 preferred_EA = 'NSGAII'
-
 
 def get_default_engine():
 
@@ -37,8 +34,8 @@ def get_default_engine():
 
     engine_order = ['jmetal', 'inspyred']
 
-    i = 0
-    while not default_engine and i < len(engine_order):
+    i =0 
+    while not default_engine and i<len(engine_order):
         engine = engine_order[i]
         if engine in list(engines.keys()):
             default_engine = engine
@@ -53,7 +50,7 @@ def get_default_engine():
 
 def set_default_engine(enginename):
     """ Sets default EA engine.
-
+   
     :param str enginename: Optimization engine (currently available: 'inspyred', 'jmetal')
     """
 
@@ -67,7 +64,7 @@ def set_default_engine(enginename):
 
 def set_preferred_EA(algorithm):
     """Defines de preferred MOEA.
-
+    
     :param str algorithm: The name of the preferred algorithm.
     """
     global preferred_EA
@@ -78,7 +75,7 @@ def set_preferred_EA(algorithm):
     else:
         for eng in engines.keys():
             if algorithm in algorithms[eng]:
-                preferred_EA = algorithm
+                preferred_EA = algorithm            
                 default_engine = eng
                 return
         raise ValueError(f"Algorithm {algorithm} is unavailable.")
@@ -108,14 +105,16 @@ def get_available_algorithms():
         algs.extend(algorithms[engine])
     return list(set(algs))
 
-
 def EA(problem, initial_population=None, max_generations=None, mp=True,
        visualizer=False, algorithm=None, batched=True, configs=None, model=None):
     engine = get_default_engine()
     if engine == "jmetal":
         from .jmetal.ea import EAWrapper as _EA
     else:
-        from .inspyred.ea import EAWrapper as _EA
+        from .inspyred.ea import EA as _EA
+    # Ensure max_generations is always an int
+    if max_generations is None:
+        max_generations = EAConstants.MAX_GENERATIONS
     return _EA(problem,
                initial_population=initial_population,
                max_generations=max_generations,
@@ -133,10 +132,10 @@ def EA(problem, initial_population=None, max_generations=None, mp=True,
 #     :param problem: The optimization problem.
 #     :param list initial_population: The EA initial population.
 #     :param int max_generations: The number of iterations of the EA (stopping criteria).
-#     :param bool mp: If multiprocessing should be used.
+#     :param bool mp: If multiprocessing should be used. 
 #     :param bool visualizer: If the pareto font should be displayed. Requires a graphic environment.
 #     :returns: An instance of an EA optimizer.
-
+    
 #     """
 #     if len(engines) == 0:
 #         raise RuntimeError('Inspyred or JMetal packages are required')
@@ -145,7 +144,7 @@ def EA(problem, initial_population=None, max_generations=None, mp=True,
 #         algorithm=get_preferred_EA()
 
 #     engs = [ k for k,v in algorithms.items() if algorithm in v ]
-
+     
 #     if get_default_engine() in engs:
 #         engine = engines[get_default_engine()]
 #     else:

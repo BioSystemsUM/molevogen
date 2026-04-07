@@ -1,22 +1,22 @@
 # models/__init__.py
 
-from .AAE import torchAAE, mosesAAE, mosesAAEori
+from .AAE import torchAAE, mosesAAE
 
 from .RNN import torchRNN
 
-from .VAE import mosesVAE, mosesVAEori, torchBlaschke, torchVAE
+from .VAE import mosesVAE, mosesVAEori, torchBlaschke, torchVAE, torchTransformerVAE
 
 from .AE import joaoAE, torchAE
 
 MODELS_REGISTRY = {
     'torchAAE': torchAAE,
     'mosesAAE': mosesAAE,
-    'mosesAAEori': mosesAAEori,
     'torchRNN': torchRNN,
     'mosesVAE': mosesVAE,
     'mosesVAEori': mosesVAEori,
     'torchBlaschke': torchBlaschke,
     'torchVAE': torchVAE,
+    'torchTransformerVAE': torchTransformerVAE,
     'joaoAE': joaoAE,
     'torchAE': torchAE,
 }
@@ -24,7 +24,6 @@ MODELS_REGISTRY = {
 __all__ = [
     'torchAAE',
     'mosesAAE',
-    'mosesAAEori',
     'joaoAE',
     'torchAE',
     'torchRNN',
@@ -32,5 +31,6 @@ __all__ = [
     'mosesVAEori',
     'torchBlaschke',
     'torchVAE',
+    'torchTransformerVAE',
     'MODELS_REGISTRY'
 ]

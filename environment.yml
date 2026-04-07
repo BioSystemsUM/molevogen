@@ -24,10 +24,14 @@ dependencies:
       - seaborn>=0.13
       - scikit-learn>=1.8
       - statsmodels>=0.14
+      - umap-learn>=0.5.11
 
       # PyTorch with CUDA (installed via pip with cu126)
       - torch>=2.10.0
       - torchvision>=0.25.0
+
+      # TensorFlow (for legacy models)
+      - tensorflow>=2.15
 
       # Chemistry libraries
       - rdkit>=2025.9
@@ -41,6 +45,7 @@ dependencies:
       - inspyred>=1.0.3
       - jmetalpy>=1.9
       - deap>=1.4
+      - pathos>=0.3
 
       # Deep learning utilities
       - tensorboard>=2.20
@@ -58,6 +63,7 @@ dependencies:
       # Visualization
       - plotly>=6.5
       - pillow>=12.0
+      - imageio>=2.37
 
       # Network analysis
       - networkx>=3.6

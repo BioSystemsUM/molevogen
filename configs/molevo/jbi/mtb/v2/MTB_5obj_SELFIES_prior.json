@@ -1,0 +1,62 @@
+{
+	"_description": "V2: Enhanced 5-objective MTB optimization with binary QED/SA and dual-dataset novelty filter using SELFIES Prior VAE model",
+	"_model_type": "SELFIES Prior (epoch_47)",
+	"_objectives": "MTB(H37Rv+Resistant) + Toxicity + Lipinski_Enhanced + QED/SA_Binary_v2 + Novelty_DualDataset_v2",
+	
+	"// === EXPERIMENT SETTINGS ===": "",
+	"exp_name": "MTB_5obj_SELFIES_prior_v2",
+	"resultsPath": "results/MTB_5obj_v2/SELFIES_prior/",
+	
+	"// === GENERATIVE MODEL (SELFIES VAE PRIOR) ===": "",
+	"model": ["mosesVAE_prior_SELFIES"],
+	"modelConfigs": ["generativeModels/MTB/SELFIES/prior/modelConfigs.pkl"],
+	"modelPath":[["generativeModels/MTB/SELFIES/prior/epoch_47/mosesVAE_TORCH_enc_2025-10-15_02-21-25checkpoint_47.pt",
+					"generativeModels/MTB/SELFIES/prior/epoch_47/mosesVAE_TORCH_dec_2025-10-15_02-21-25checkpoint_47.pt"]],
+	"dimensions": 128,
+	
+	"// === EVOLUTIONARY ALGORITHM ===": "",
+	"case": "evolveMTB_v2",
+	"algorithm": "NSGAIII",
+	"_algorithm_note": "NSGAIII used for many-objective optimization (5 objectives). NSGAII degrades beyond 3 objectives.",
+	"multiObjective": true,
+	"generations": 50,
+	"repeats": 3,
+	"temperature": 0.5,
+	
+	"// === POPULATION INITIALIZATION ===": "",
+	"init_pop_type": "random", 
+	"init_pop_size": 330,
+	
+	"// === MTB MODEL CONFIGURATION ===": "",
+	"mtb_deployment_dir": "predictiveModels/mtb_model_deployment/",
+	
+	"// === TOXICITY MODEL PATHS ===": "",
+	"toxModelWeightsPath": "predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5",
+	"toxModelJsonPath": "predictiveModels/tox21MultiDNNModel/model.json",
+	
+	"// === OBJECTIVE FUNCTION SETTINGS (V2 ENHANCED) ===": "",
+	"_objective_1": "MTB antimicrobial activity: H37Rv+Resistant average (0-1, 1=ideal)",
+	"_objective_2": "Toxicity safety score (0-1, 1=non-toxic)", 
+	"_objective_3": "Lipinski enhanced: MW[250-500], LogP[-0.4,5], HBD≤5, HBA≤10, TPSA<140 (strict mode)",
+	"_objective_4": "QED+SA V2 Binary: 1.0 if BOTH QED≥0.55 AND SA≤3.5, 0.0 if ANY fails",
+	"_objective_5": "Novelty V2 Dual-Dataset: 1.0 if novel vs BOTH MTB+GuacaMol (Tanimoto ≤0.7), 0.0 if similar to either",
+	
+	"// === V2 OPTIMIZATION SETTINGS ===": "",
+	"_v2_optimizations": "Enhanced performance for large-scale novelty checking",
+	"guacamol_sample_size": 100000,
+	"_guacamol_sample_note": "Sample 100K molecules from GuacaMol dataset for optimal speed/diversity balance",
+	"novelty_use_cache": true,
+	"_novelty_cache_note": "Cache fingerprints for 10-15x speedup in subsequent runs",
+	"novelty_cache_dir": "cache/novelty_v2/",
+	"qed_threshold": 0.55,
+	"sa_threshold": 3.5,
+	"_qed_sa_note": "V2 binary scoring: 1.0 if BOTH thresholds pass, 0.0 if ANY fails",
+	"similarity_threshold": 0.7,
+	"_similarity_note": "Tanimoto similarity threshold for novelty (≤0.7 = novel)",
+	"_performance_note": "First run: ~30s init, Cached runs: ~3s init, Evaluation: ~25ms per molecule",
+	
+	"// === SYSTEM SETTINGS ===": "",
+	"docker": false,
+	"gpu": 1,
+	"threads": 40
+}

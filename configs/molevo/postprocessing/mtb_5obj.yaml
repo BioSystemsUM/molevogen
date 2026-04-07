@@ -1,0 +1,36 @@
+# Postprocessing config for MTB 5-objective optimization
+# Use with Postprocessing_Template.ipynb:
+#   CONFIG_FILE = 'configs/molevo/postprocessing/mtb_5obj.yaml'
+
+# --- Data source ---
+# Set input_csv to load a pre-built CSV, or leave null to auto-load from EA runs.
+input_csv: null
+
+# Auto-load settings (used when input_csv is null)
+base_path: results/MTB_5obj
+csv_pattern: '*_COMPLETE_*.csv'
+recursive: true
+
+# --- Objectives ---
+objective_cols:
+  - mtb_score
+  - toxicity_score
+  - lipinski_score
+  - qed_sa_score
+  - novelty_score
+
+smiles_col: SMILES
+
+# --- Composite scoring ---
+composite_weights: null # null = equal weights; or e.g. [0.3, 0.25, 0.15, 0.15, 0.15]
+composite_score_threshold: 3.0
+top_n_diverse: 10
+
+# --- Reference datasets for Tanimoto similarity ---
+reference_datasets:
+  mtb_actives: data/molevo/mtb_all_actives_no_stereo.smi
+  guacamol_train: data/guacamol/guacamol_train.smi
+
+# --- Output ---
+csv_dir: results/MTB_5obj/postprocessing/csvs
+plots_dir: results/MTB_5obj/postprocessing/plots

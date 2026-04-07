@@ -22,16 +22,17 @@ def find_epoch_checkpoint(model_path: str, epoch: Optional[int] = None) -> Tuple
     p = Path(model_path)
     parent = p.parent
 
-    def legacy_names():
+    def legacy_names() -> Tuple[str, str]:
         # keep original naming conventions used elsewhere: replace TORCH in name
         name = p.name
         enc = str(parent / name.replace('TORCH_dec', 'TORCH_enc')) if 'TORCH_dec' in name else str(p)
         dec = str(parent / name.replace('TORCH_enc', 'TORCH_dec')) if 'TORCH_enc' in name else str(p)
         return enc, dec
 
-    # search for epoch directories
+    # search for epoch directories (checkpoints saved under epoch_checkpoints/epoch_N/)
+    ckpt_parent = parent / 'epoch_checkpoints'
     if epoch is not None:
-        epoch_dir = parent / f'epoch_{epoch}'
+        epoch_dir = ckpt_parent / f'epoch_{epoch}'
         if epoch_dir.exists():
             # try to resolve encoder/decoder filenames inside epoch dir
             enc_legacy, dec_legacy = legacy_names()
@@ -47,8 +48,8 @@ def find_epoch_checkpoint(model_path: str, epoch: Optional[int] = None) -> Tuple
                 return str(enc_path), str(dec_path)
 
     else:
-        # try to find latest epoch_N folder
-        epochs = [d for d in parent.iterdir() if d.is_dir() and d.name.startswith('epoch_')]
+        # try to find latest epoch_N folder inside epoch_checkpoints/
+        epochs = [d for d in ckpt_parent.iterdir() if d.is_dir() and d.name.startswith('epoch_')] if ckpt_parent.exists() else []
         if epochs:
             # select max epoch by integer suffix
             try:

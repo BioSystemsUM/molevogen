@@ -124,7 +124,7 @@ class torchRNN(baseModel):
 
         return np.round(sumLoss / np.ceil(b/self.batchSize), 3)
 
-    def epoch_eval(self, evaluate_generator, criterion, epoch=0, SMILES_eval="", eval_scheme=[]):
+    def epoch_eval(self, evaluate_generator, criterion, epoch=0, SMILES_eval="", eval_scheme=[], isFinalEpoch=False):
 
         losses = {}
         metricResults = {}
@@ -150,7 +150,7 @@ class torchRNN(baseModel):
 
         for extraMetric in eval_scheme:
             metricResults[extraMetric.name()] = extraMetric.eval(
-                epoch, self, SMILES_eval)
+                epoch, self, SMILES_eval, isFinalEpoch=isFinalEpoch)
 
         return losses, metricResults
 
@@ -201,7 +201,8 @@ class torchRNN(baseModel):
             print("\t\tEval:", end="\r")
 
             losses, dicEvals[epoch] = self.epoch_eval(
-                evaluate_generator, criterion, epoch=epoch, SMILES_eval=SMILES_eval, eval_scheme=eval_scheme)
+                evaluate_generator, criterion, epoch=epoch, SMILES_eval=SMILES_eval,
+                eval_scheme=eval_scheme, isFinalEpoch=(epoch == epocs))
 
             dicTrain["validation_loss"]["total"].append(losses["meanLoss"])
 
@@ -227,7 +228,7 @@ class torchRNN(baseModel):
             generMol = [
                 self.notation.startToken for _ in range(self.batchSize)]
 
-            for j in range(100):
+            for j in range(self.strLength):
 
                 x = torch.from_numpy(
                     self.notation.toOneHot(generMol)).to(device)
@@ -251,7 +252,7 @@ class torchRNN(baseModel):
         totalMol = [molStr.replace(self.notation.padToken, "").replace(
             self.notation.startToken, "").split(self.notation.endToken)[0] for molStr in totalMol]
 
-        if outFile != "":
+        if outFile:
             with open(outFile, "w") as f:
                 for mol in totalMol:
                     f.write(mol + "\n")

@@ -22,8 +22,9 @@
 	"generations":10,
 	"algorithm":"NSGAIII",
 	"repeats":1,
+	"temperature": 0.5,
 	"sampleQuantity":1000,
 	
 	"docker":false,
-	"resultsPath":"generatedMols/"
+	"resultsPath":"results/"
 }

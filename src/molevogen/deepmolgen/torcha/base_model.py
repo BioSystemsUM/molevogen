@@ -99,7 +99,11 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
             raise ValueError('No modelDecoder available for strict validation')
 
         import torch
-        device = 'cuda' if torch.cuda.is_available() else 'cpu'
+        # Detect actual device from the decoder's parameters rather than assuming CUDA
+        try:
+            device = next(self.modelDecoder.parameters()).device
+        except StopIteration:
+            device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
         # Tiny latent vector for a forward pass
         latent = torch.zeros((1, getattr(self, 'latentSize', 16))).to(device)
@@ -113,15 +117,24 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
 
         with torch.no_grad():
             out = None
+            # Build a dummy target in case the decoder needs teacher-forcing input.
+            # Shape: (1, strLength) filled with padding index (or 0).
+            pad_idx = getattr(getattr(self, 'notation', None), 'padInt', 0) or 0
+            str_len = getattr(self, 'strLength', 64)
+            dummy_target = torch.zeros((1, str_len), dtype=torch.long, device=device)
+
             # Try common call signatures; if none work, raise
             try:
-                out = self.modelDecoder(latent, target=None)
+                out = self.modelDecoder(latent, target=dummy_target)
             except TypeError:
                 try:
-                    out = self.modelDecoder(latent)
-                except Exception as e:
-                    raise RuntimeError(
-                        f'Decoder forward failed during strict validation: {e}')
+                    out = self.modelDecoder(latent, target=None)
+                except TypeError:
+                    try:
+                        out = self.modelDecoder(latent)
+                    except Exception as e:
+                        raise RuntimeError(
+                            f'Decoder forward failed during strict validation: {e}')
 
             if out is None or not hasattr(out, 'shape'):
                 raise RuntimeError(
@@ -147,5 +160,5 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
     def train(self, X_train, Y_train, epocs, initialEpoch=0, optim=""):
         raise NotImplementedError
 
-    def generateMols(self, quantity, outFile):
+    def generateMols(self, quantity, outFile, **kwargs):
         raise NotImplementedError

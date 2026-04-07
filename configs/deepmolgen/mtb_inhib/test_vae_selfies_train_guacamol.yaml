@@ -1,0 +1,42 @@
+# VAE + SELFIES — Quick test pre-train on GuacaMol (fewer epochs, less frequent eval)
+task: mainTrain
+
+# Model
+model: mosesVAE
+notation: SELFIESnotation
+
+# Tokenization
+tokenization:
+  method: char_level # Options: fixed_vocab, char_level, smilespe
+
+# Preprocessing
+preprocessing:
+  padding: true
+  canonicalize: true
+  remove_stereochemistry: false
+  filter_invalid: true
+
+# Dataset
+dataset: test_small
+trainPath: data/test/train_small.smiles
+validationPath: data/test/eval_small.smiles
+
+# Training
+trainConfigs:
+  metrics:
+    - reconstructionMetric: 10
+    - samplingMetric: 10
+    - checkpointSave: 1
+    - molecularPropertiesMetric: 10
+    # - chemicalSpaceUMAPStable: 20  # Skipped for small test set (expensive on <50k mols)
+    - latentSpaceMetric: 10
+    - generationQualityMetric: 10
+  teacher: false
+  latAnneal: true
+  epochs: 21
+  batchSize: 512
+
+# Hardware
+gpu: 6
+threads: 80
+docker: false

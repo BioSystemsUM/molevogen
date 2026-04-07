@@ -10,31 +10,30 @@ import random
 import copy
 
 
-class OnePointCrossover(Crossover[chemiSolution, chemiSolution]):
+class OnePointCrossover(Crossover[chemiSolution,chemiSolution]):
     """One point Crossover
 
     :param probability: (float) The probability of crossover.    
     """
-
     def __init__(self, probability: float = 0.1):
         super(OnePointCrossover, self).__init__(probability=probability)
+        
 
     def execute(self, parents: List[chemiSolution]) -> List[chemiSolution]:
         if len(parents) != 2:
-            raise Exception(
-                'The number of parents is not two: {}'.format(len(parents)))
+            raise Exception('The number of parents is not two: {}'.format(len(parents)))
 
         offspring = [copy.deepcopy(parents[0]), copy.deepcopy(parents[1])]
         mom = copy.copy(offspring[0].variables)
-        dad = copy.copy(offspring[1].variables)
+        dad = copy.copy(offspring[1].variables)    
         if random.random() <= self.probability:
             size = len(mom)
-            cut_point = random.randint(1, size-2)
+            cut_point = random.randint(1,size-2)
             bro = mom[:cut_point]+dad[cut_point:]
             sis = dad[:cut_point]+mom[cut_point:]
-            offspring[0].variables = bro
+            offspring[0].variables=bro
             offspring[0].number_of_variables = len(bro)
-            offspring[1].variables = sis
+            offspring[1].variables=sis
             offspring[1].number_of_variables = len(sis)
         return offspring
 
@@ -48,25 +47,24 @@ class OnePointCrossover(Crossover[chemiSolution, chemiSolution]):
         return 'One Point Crossover'
 
 
-class TwoPointCrossover(Crossover[chemiSolution, chemiSolution]):
+class TwoPointCrossover(Crossover[chemiSolution,chemiSolution]):
     """Two Point Crossover
     :param probability: (float) The probability of crossover.
-
+    
     """
-
     def __init__(self, probability: float = 0.1):
         super(TwoPointCrossover, self).__init__(probability=probability)
+        
 
     def execute(self, parents: List[chemiSolution]) -> List[chemiSolution]:
         if len(parents) != 2:
-            raise Exception(
-                'The number of parents is not two: {}'.format(len(parents)))
+            raise Exception('The number of parents is not two: {}'.format(len(parents)))
 
         offspring = [copy.deepcopy(parents[0]), copy.deepcopy(parents[1])]
         mom = copy.copy(offspring[0].variables)
-        dad = copy.copy(offspring[1].variables)
+        dad = copy.copy(offspring[1].variables)    
         if random.random() <= self.probability:
-            num_cuts = min(len(mom)-1, 2)
+            num_cuts = min(len(mom)-1,2)
             cut_points = random.sample(range(1, len(mom)), num_cuts)
             cut_points.sort()
             bro = copy.copy(dad)
@@ -79,9 +77,9 @@ class TwoPointCrossover(Crossover[chemiSolution, chemiSolution]):
                     bro[i] = m
                     sis[i] = d
                     normal = not normal
-            offspring[0].variables = bro
+            offspring[0].variables=bro
             offspring[0].number_of_variables = len(bro)
-            offspring[1].variables = sis
+            offspring[1].variables=sis
             offspring[1].number_of_variables = len(sis)
         return offspring
 
@@ -95,44 +93,49 @@ class TwoPointCrossover(Crossover[chemiSolution, chemiSolution]):
         return 'Two Point Crossover'
 
 
+
 class MutationContainer(Mutation[Solution]):
     """A container for the mutation operators.
-
+    
     :param probability: (float) The probability of applying a mutation.
     :param mutators: (list) The list of mutators.
-
+    
     """
-
-    def __init__(self, probability: float = 0.5, mutators=[]):
+    
+    def __init__(self,probability:float = 0.5, mutators = []):
         super(MutationContainer, self).__init__(probability=probability)
         self.mutators = mutators
 
+
     def execute(self, solution: Solution) -> Solution:
-        # randomly select a mutator and apply it
+        # randomly select a mutator and apply it 
         if random.random() <= self.probability:
-            idx = random.randint(0, len(self.mutators)-1)
+            idx = random.randint(0,len(self.mutators)-1)
             mutator = self.mutators[idx]
             return mutator.execute(solution)
         else:
             return solution
 
+
     def get_name(self):
         return 'Mutation container'
+
+
 
 
 class GaussianMutation(Mutation[chemiSolution]):
     """
      A Gaussian mutator
     """
-
-    def __init__(self, probability: float = 0.1,
-                 gaussian_mutation_rate: float = 0.1,
+    def __init__(self, probability: float = 0.1, 
+                 gaussian_mutation_rate: float =0.1,
                  gaussian_mean: float = 0.0,
-                 gaussian_std: float = 1.0):
-        super(GaussianMutation, self).__init__(probability=probability)
+                 gaussian_std: float =1.0):
+        super(GaussianMutation, self).__init__(probability = probability)
         self.gaussian_mutation_rate = gaussian_mutation_rate
         self.gaussian_mean = gaussian_mean
         self.gaussian_std = gaussian_std
+        
 
     def execute(self, solution: Solution) -> Solution:
         if random.random() <= self.probability:
@@ -141,16 +144,16 @@ class GaussianMutation(Mutation[chemiSolution]):
                 if random.random() < self.gaussian_mutation_rate:
                     v = m + random.gauss(self.gaussian_mean, self.gaussian_std)
                     counter = 0
-                    while v < solution.lower_bound[i] or v > solution.upper_bound[i]:
-                        if counter > 100:
-                            v = max(
-                                min(v, solution.upper_bound[i]), solution.lower_bound[i])
+                    while v < solution.lower_bound[i] or v > solution.upper_bound[i]: 
+                        if counter>100:
+                            v = max(min(v, solution.upper_bound[i]), solution.lower_bound[i])
                             break
-                        v = m + random.gauss(self.gaussian_mean,
-                                             self.gaussian_std)
+                        v = m + random.gauss(self.gaussian_mean, self.gaussian_std)
                         counter += 1
-                    solution.variables[i] = v
+                    solution.variables[i]=v
         return solution
+
+
 
     def get_name(self):
         return 'Gaussian Mutator'
@@ -160,17 +163,21 @@ class SingleMutation(Mutation[chemiSolution]):
     """
     Mutates a single element
     """
-
     def __init__(self, probability: float = 0.1):
-        super(SingleMutation, self).__init__(probability=probability)
+        super(SingleMutation, self).__init__(probability = probability)
+        
 
     def execute(self, solution: Solution) -> Solution:
         if random.random() <= self.probability:
             index = random.randint(0, len(solution.variables) - 1)
             solution.variables[index] = solution.lower_bound[index] + \
-                (solution.upper_bound[index] -
-                 solution.lower_bound[index]) * random.random()
+                                        (solution.upper_bound[index] - solution.lower_bound[index]) * random.random()
         return solution
+
+
 
     def get_name(self):
         return 'Single Mutation'
+
+
+

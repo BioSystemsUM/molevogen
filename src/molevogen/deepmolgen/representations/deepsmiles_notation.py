@@ -33,8 +33,7 @@ class deepSMILESnotation(SMILESnotation):
         del self.charToIntSimple['E']
         del self.charToIntSimple['A']
 
-        self.intToChar = {v: k for k, v in self.charToInt.items()}
-        self.charSetLength = len(self.charToInt)
+
 
         self.converter = deepsmiles.Converter(rings=True, branches=True)
 

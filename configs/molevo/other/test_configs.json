@@ -71,5 +71,5 @@
 	"sampleQuantity":512,
 	
 	"docker":true,
-	"resultsPath":"generatedMols/"
+	"resultsPath":"results/"
 }

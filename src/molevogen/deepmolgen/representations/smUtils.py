@@ -5,7 +5,7 @@ import numpy as np
 import time
 from multiprocessing import Pool, cpu_count
 from rdkit import Chem
-from rdkit.Chem import AllChem
+from rdkit.Chem import AllChem, rdFingerprintGenerator
 from rdkit import rdBase
 rdBase.DisableLog('rdApp.error')
 
@@ -33,11 +33,17 @@ def _preprocess_smiles_chunk(args):
     smiles_chunk, preprocessing = args
 
     filter_invalid = preprocessing.get("filter_invalid", True)
+    largest_fragment = preprocessing.get("largest_fragment", False)
     canonicalize = preprocessing.get("canonicalize", False)
     remove_stereo = preprocessing.get("remove_stereochemistry", False)
 
     processed = []
     for smi in smiles_chunk:
+        # Salt stripping: keep only the largest fragment
+        if largest_fragment and '.' in smi:
+            frags = smi.split('.')
+            smi = max(frags, key=len)
+
         mol = Chem.MolFromSmiles(smi)
 
         # Filter invalid
@@ -105,17 +111,19 @@ def preprocess_dataset(listSMILEStrain, listSMILESeval, configs):
 
     # Check if any preprocessing is needed
     if not (preprocessing.get("filter_invalid", True) or
+            preprocessing.get("largest_fragment", False) or
             preprocessing.get("canonicalize", False) or
             preprocessing.get("remove_stereochemistry", False)):
         return listSMILEStrain, listSMILESeval
 
-    from multiprocessing import cpu_count
     n_jobs = min(cpu_count(), configs.get("threads", cpu_count()))
 
     # Build dynamic message based on what's enabled
     operations = []
     if preprocessing.get("filter_invalid", True):
         operations.append("filtering")
+    if preprocessing.get("largest_fragment", False):
+        operations.append("salt stripping")
     if preprocessing.get("canonicalize", False):
         operations.append("canonicalizing")
     if preprocessing.get("remove_stereochemistry", False):
@@ -350,7 +358,7 @@ def SMILESdictCheck(listSMILES):
 
 
 def SMILEStoFingerprints(listSMILES):
-
+    _morgan_gen = rdFingerprintGenerator.GetMorganGenerator(radius=6, fpSize=2048)
     listFinger = []
     i = 0
     for line in listSMILES:
@@ -360,9 +368,9 @@ def SMILEStoFingerprints(listSMILES):
                 pass  # print(i, ">>", line)
             else:
                 listFinger.append(
-                    AllChem.GetMorganFingerprintAsBitVect(mol, 6))
+                    _morgan_gen.GetFingerprintAsBitVect(mol))
             i += 1
-        except:
+        except Exception:
             i += 1
 
     return listFinger
@@ -636,10 +644,10 @@ def RNNsimpleDataPrep(fileDir):
     return (X_encoded, Y_encoded)
 
 
-def printTitle(str):
+def printTitle(title):
     print("\n")
     print("+##############+")
-    print(" " + str)
+    print(" " + title)
 
 
 def inverse_sigmoid(x):

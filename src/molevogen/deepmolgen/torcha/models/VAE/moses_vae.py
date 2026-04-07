@@ -11,7 +11,7 @@ rdBase.DisableLog('rdApp.error')
 try:
     from .torch_vae import torchVAE
 except ImportError:
-    from deepmolgen.torcha.models.VAE.torch_vae import torchVAE
+    from molevogen.deepmolgen.torcha.models.VAE.torch_vae import torchVAE
 
 
 class mosesVAE(torchVAE):
@@ -93,30 +93,32 @@ class mosesVAE(torchVAE):
 
     def targetPrep(self, listStrings):
         if isinstance(listStrings[0], list):  # Already tokenized
-            paddedList = [mol + [self.notation.padToken] for mol in listStrings]
+            paddedList = [mol + [self.notation.padToken]
+                          for mol in listStrings]
         else:
             paddedList = [mol + self.notation.padToken for mol in listStrings]
 
         y = torch.from_numpy(self.notation.toOneHot(paddedList))
         return y[:, 1:, :]
 
-    def reconstructLatent(self, latentVectors, maxLen=100):
+    def reconstructLatent(self, latentVectors, maxLen=-1, temperature=1.0):
         device = "cuda" if torch.cuda.is_available() else "cpu"
+        if maxLen < 0:
+            maxLen = self.strLength
         h = None
         w = torch.tensor(self.notation.startInt,
                          device=device).repeat(self.batchSize)
         x = torch.tensor([self.notation.padInt],
-                         device=device).repeat(self.batchSize, 100)
+                         device=device).repeat(self.batchSize, maxLen)
         x[:, 0] = self.notation.startInt
-        for i in range(100):
+        for i in range(maxLen):
 
             pred, h = self.modelDecoder(latentVectors, target=w.unsqueeze(
                 1), teacher=True, h_0=h)  # .numpy()
 
-            exp_preds = torch.exp(torch.log(pred.detach()[:, -1, :]) / 0.5)
+            exp_preds = torch.exp(torch.log(pred.detach()[:, -1, :]) / temperature)
             y = exp_preds / torch.sum(exp_preds, dim=-1, keepdim=True)
 
             w = torch.multinomial(y, 1)[:, 0]
             x[:, i] = w
         return x.tolist()
-
