@@ -212,10 +212,16 @@ if __name__ == "__main__":
 
         mic_log_values, mic_uM_values, active_values = [], [], []
         for smi in smiles_list:
-            pred = raw["predictions"][smi]
-            mic_log_values.append(pred["mic_log"])
-            mic_uM_values.append(pred["mic_uM"])
-            active_values.append(pred["active"])
+            pred = raw["predictions"].get(smi)
+            if pred is not None:
+                mic_log_values.append(pred["mic_log"])
+                mic_uM_values.append(pred["mic_uM"])
+                active_values.append(pred["active"])
+            else:
+                # SMILES was filtered out (invalid in KPGT env) → worst fitness
+                mic_log_values.append(-10.0)
+                mic_uM_values.append(1e10)
+                active_values.append(False)
 
         if is_single:
             print(

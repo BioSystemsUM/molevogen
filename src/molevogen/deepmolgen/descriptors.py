@@ -98,13 +98,15 @@ def calcPCA(dataArray, ThreeDim=False):
     """
 
 
-def plotPCADescriptors(filesList, colors=""):
+def plotPCADescriptors(filesList, colors="", labels=None):
     """
     Plot data over the two first components of its PCA.
     """
     markers = ['o', 'o', 'o', 'o', 'o']
     if colors == "":
         colors = ['c', 'gold', 'coral', 'yellow', 'red']
+    if labels is None:
+        labels = [f'Dataset {i+1}' for i in range(len(filesList))]
 
     allSMILES = []
     parts = {}
@@ -140,20 +142,23 @@ def plotPCADescriptors(filesList, colors=""):
         xs = principalComponents[:, 0]
         ys = principalComponents[:, 1]
 
-        for j in range(len(xs)):
-            axes.plot(xs[j], ys[j], color=colors[i],
-                      marker=markers[i], markeredgecolor="dimgrey")
+        axes.scatter(xs, ys, color=colors[i], marker=markers[i],
+                     edgecolors="dimgrey", linewidths=0.5,
+                     label=labels[i], alpha=0.7)
 
     axes.set_xlim((-200, 200))
     axes.set_ylim((-100, 100))
     axes.set_xlabel("PC1")
     axes.set_ylabel("PC2")
+    axes.legend()
 
     plt.show()
 
 
-def boxPlotMwLogP(file1, file2):
+def boxPlotMwLogP(file1, file2, labels=None):
     """ Perform a violin plot comparing the molecular weight and logP of the SMILES in file1 and file2"""
+    if labels is None:
+        labels = ['Train', 'Generated']
     mWs = []
     lPs = []
 
@@ -178,12 +183,8 @@ def boxPlotMwLogP(file1, file2):
     axes[0].set_title('Exact molecular weight')
     plot1 = axes[0].violinplot(mWs, showmeans=False, showmedians=True)
 
-    # plot1 = axes[0].boxplot(mWs, widths=0.6 , patch_artist=True)
-
     axes[1].set_title('Water octanol partition')
     plot2 = axes[1].violinplot(lPs, showmeans=False, showmedians=True)
-
-    # plot2 = axes[1].boxplot(lPs, widths=0.6 , patch_artist=True)
 
     # fill with colors
     colors = ['lightblue', 'lightgreen']
@@ -192,12 +193,15 @@ def boxPlotMwLogP(file1, file2):
             patch.set_facecolor(color)
             patch.set_edgecolor('black')
 
-    plt.setp(axes,  xticks=[1, 2], xticklabels=['Train', 'Generated'])
+    plt.setp(axes, xticks=[1, 2], xticklabels=labels)
 
     plt.show()
 
 
-def boxPlotMwRing(file1, file2):
+def boxPlotMwRing(file1, file2, labels=None):
+
+    if labels is None:
+        labels = ['Train', 'Generated']
 
     mWs = []
     ring = []
@@ -245,34 +249,42 @@ def boxPlotMwRing(file1, file2):
     titles = ["Exact molecular weight", "Number of rings", "Aliph Carbon Cycle", "Aliph Hetero Cycle", "Aromatic Rings",
               "Total polar surf", "NHOHCount", "NOCount", "NumHAcceptors", "NumHDonors"]
 
+    hist_colors = ['#4C72B0', '#DD8452']  # distinguishable blue/orange
     plots = []
     i = 0
     for row in axes:
         for ax in row:
             ax.set_title(titles[i])
-            if i == 0 or i == 5:  # or True:
+            if i == 0 or i == 5:  # violin plots
                 plots.append(ax.violinplot(
                     values[i], showmeans=False, showmedians=True))
                 ax.set_xticks([1, 2])
-                ax.set_xticklabels(['Train', 'Generated'])
+                ax.set_xticklabels(labels)
             else:
-                # print(np.ones_like(np.array([np.array(xi) for xi in values[i]]))/(np.array(values[i]).shape))
-                # print(np.array([np.array(xi) for xi in values[i]]))
-
-                # weights = np.ones_like(np.array([np.array(xi) for xi in values[i]]))/float(len(values[i]))
-                plots.append(ax.hist(values[i], density=True))
+                plots.append(ax.hist(
+                    values[i], density=True, color=hist_colors,
+                    label=labels, alpha=0.8))
             i += 1
 
-    # fill with colors
-    colors = ['lightblue', 'lightgreen']
+    # fill violin bodies with colors
+    violin_colors = ['lightblue', 'lightgreen']
     for bplot in plots:
         if type(bplot) == type((1, 2)):
             continue
-        for patch, color in zip(bplot['bodies'], colors):
+        for patch, color in zip(bplot['bodies'], violin_colors):
             patch.set_facecolor(color)
             patch.set_edgecolor('black')
 
-    # plt.setp(axes,  xticks=[1, 2], xticklabels=['Train', 'Generated'])
+    # Add a shared legend (use one of the histogram axes)
+    for row in axes:
+        for ax in row:
+            handles, leg_labels = ax.get_legend_handles_labels()
+            if handles:
+                fig.legend(handles, leg_labels, loc='upper right',
+                           framealpha=0.9, fontsize=10)
+                break
+        if handles:
+            break
 
     plt.show()
 

@@ -40,9 +40,11 @@ def initialize_notation(configs, listSMILES):
 
     # Build vocabulary from both train and eval data to ensure all tokens are covered
     if tokenization_method in ("char_level", "atomwise"):
+        merge_halogens = tokenization.get("merge_halogens", False)
         return notation_class(
             listSMILES=listSMILES,
-            tokenization_method=tokenization_method
+            tokenization_method=tokenization_method,
+            merge_halogens=merge_halogens
         )
     elif tokenization_method == "smilespe":
         return notation_class(
@@ -56,10 +58,16 @@ def initialize_notation(configs, listSMILES):
         )
 
 
-def loadDataset(configs):
+def loadDataset(configs, notation=None):
     """
     Load and preprocess dataset for training.
     Supports flexible tokenization and preprocessing options.
+
+    Args:
+        configs: Configuration dictionary.
+        notation: Optional notation object. When provided (e.g. during
+            transfer learning), its vocabulary and tokenization method are
+            reused instead of building a new notation from the data.
     """
     trainPath = configs["trainPath"]
     evalPath = configs["validationPath"]
@@ -71,9 +79,10 @@ def loadDataset(configs):
     listSMILEStrain, listSMILESeval = smUtils.preprocess_dataset(
         listSMILEStrain, listSMILESeval, configs)
 
-    # Initialize notation with combined vocabulary
-    listALLSMILES = listSMILEStrain + listSMILESeval
-    notation = initialize_notation(configs, listALLSMILES)
+    # Initialize notation with combined vocabulary (unless one was provided)
+    if notation is None:
+        listALLSMILES = listSMILEStrain + listSMILESeval
+        notation = initialize_notation(configs, listALLSMILES)
 
     # Convert to internal representation
     listMOLStrain = notation.fromSMILES(listSMILEStrain)
@@ -129,7 +138,10 @@ def transfLearn(model, configs):
         model.config["modelPath"] = configs["modelFinedPath"][-1]
 
         ## Data ##
-        _, _, listMOLStrain, listMOLSeval = loadDataset(configs)
+        # Use the model's notation so TFL data is tokenised with the same
+        # vocabulary & method the model was pre-trained with.
+        _, _, listMOLStrain, listMOLSeval = loadDataset(
+            configs, notation=model.notation)
 
         # Filter molecules whose token length exceeds the model's trained sequence length.
         # The GRU BPTT reserve scales with seq_len; using much longer sequences than the
@@ -145,6 +157,9 @@ def transfLearn(model, configs):
 
         X_train, Y_train, X_eval, Y_eval, listSMILESeval = getData(
             model, listMOLStrain, listMOLSeval)
+
+        # Store training molecules on model so metrics (e.g. t-SNE) can access them
+        model.listMOLStrain = listMOLStrain
 
         ## Adjust training parameters ##
         # Use config learn_rate if explicitly set, otherwise apply a decaying schedule

@@ -1,32 +1,45 @@
-# VAE + SMILES — Test TFL on MTB inhibitor data (fewer TFL epochs)
+# VAE + SMILES — Transfer-learn on MTB inhibitor data
 task: mainTFL
 
 # Model (loads pre-trained checkpoint)
 model: mosesVAE
 notation: SMILESnotation
-name: checkpoint_21
-timetrained: REPLACE_WITH_TRAINING_TIMESTAMP
+name: checkpoint_115
+timetrained: 2026-04-07_08-53-25_guacamol_mosesVAE_SMILES
 
 # Transfer learning datasets
 transferLearn:
   - path: data/mtb/smiles_active_h37rv_nr_mdr.smi
-  - epochs: 50
+  - epochs: 10
+
+# Preprocessing for TFL data
+# largest_fragment: strip salts/counterions, keep the largest organic fragment
+preprocessing:
+  filter_invalid: true
+  largest_fragment: true
+  canonicalize: true
+  remove_stereochemistry: true
 
 # Training
 trainConfigs:
   metrics:
     - finetuneMetric: 1
-    - checkpointSave: 1
-    - molecularPropertiesMetric: 5
+    - checkpointSave: 5
+    - h37rvMetric:
+        epochTrigger: 5
+        gpu: 1
+        device: cuda
     - generationQualityMetric: 5
+    - chemicalSpaceTSNE: 5
+    - molecularPropertiesDualMetric: 5
   teacher: false
-  latAnneal: true
-  batchSize: 256
-  #learn_rate: 0.0001
+  latAnneal: false
+  batchSize: 128
+  # learn_rate: uses default decaying schedule (0.0005 → 0.0002)
 
 # Hardware
 # Single GPU: use integer, e.g., gpu: 3
 # Multi-GPU: use list, e.g., gpu: [2, 3] for DataParallel on 2 GPUs
-gpu: 6
+gpu: 4
 threads: 80 # CPU threads for data loading
 docker: false # Not running in Docker

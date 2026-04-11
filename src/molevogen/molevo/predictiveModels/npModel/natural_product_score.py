@@ -15,7 +15,7 @@
 #
 
 from rdkit import Chem
-from rdkit.Chem import rdMolDescriptors, RDConfig
+from rdkit.Chem import rdMolDescriptors, rdFingerprintGenerator, RDConfig
 import sys, math, gzip, pickle
 import os.path
 from collections import namedtuple
@@ -38,7 +38,8 @@ def scoreMolWConfidence(mol, fscore):
 
     if mol is None:
         raise ValueError('invalid molecule')
-    fp = rdMolDescriptors.GetMorganFingerprint(mol, 2)
+    _morgan_gen = rdFingerprintGenerator.GetMorganGenerator(radius=2)
+    fp = _morgan_gen.GetSparseCountFingerprint(mol)
     bits = fp.GetNonzeroElements()
 
     # calculating the score

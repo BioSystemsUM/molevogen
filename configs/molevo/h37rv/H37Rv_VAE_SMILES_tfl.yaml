@@ -1,0 +1,47 @@
+# H37Rv 4-objective optimization — VAE + SMILES (Transfer-learned on MTB inhibitors)
+task: molevo
+
+# === Experiment Settings ===
+exp_name: H37Rv_VAE_SMILES_tfl
+resultsPath: results/H37Rv/VAE_SMILES_tfl/
+
+# === Generative Model (from deepmolgen TFL results) ===
+model: mosesVAE
+deepmolgen_results_dir: ../../deepmolgen/results/2026-04-07_08-53-25_guacamol_mosesVAE_SMILES_tfl_2026-04-10_22-06-53_smiles_active_h37rv_nr_mdr
+checkpoint_epoch: 140
+dimensions: 128
+
+# === Evolutionary Algorithm ===
+case: evolveH37Rv
+algorithm: NSGAIII
+multiObjective: true
+num_objectives: 4
+generations: 50
+repeats: 3
+
+# === Temperature ===
+temperature: 0.5
+
+# === Population ===
+init_pop_type: random
+init_pop_size: 330
+
+# === H37Rv Regression Model ===
+h37rv_deployment_dir: /home/malves/predinhib_mtb/deployment/h37rv_reg_deployment/
+h37rv_score_mode: sigmoid
+h37rv_sigmoid_steepness: 2.0
+h37rv_gpu: 4
+h37rv_device: cuda
+
+# === Toxicity Model Paths ===
+toxModelWeightsPath: ../predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5
+toxModelJsonPath: ../predictiveModels/tox21MultiDNNModel/model.json
+
+# === Novelty Filter ===
+novelty_training_data: ../../../../data/mtb/smiles_active_h37rv_nr_mdr.smi
+novelty_threshold: 0.8
+
+# === System Settings ===
+docker: false
+gpu: 4
+threads: 40

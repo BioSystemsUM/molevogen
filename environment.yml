@@ -25,6 +25,7 @@ dependencies:
       - scikit-learn>=1.8
       - statsmodels>=0.14
       - umap-learn>=0.5.11
+      - openTSNE>=1.0
 
       # PyTorch with CUDA (installed via pip with cu126)
       - torch>=2.10.0

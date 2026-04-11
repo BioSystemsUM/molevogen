@@ -2,7 +2,7 @@ import pickle
 import numpy as np
 import requests
 from rdkit import Chem, DataStructs
-from rdkit.Chem import AllChem, rdMolDescriptors
+from rdkit.Chem import AllChem, rdMolDescriptors, rdFingerprintGenerator
 
 from molevogen.molevo.utils.loadModels import (
     get_config_from_json,
@@ -365,8 +365,10 @@ class drd2Activity(EvaluationFunction):
             self.clf = pickle.load(f)
 
     def fingerprints_from_mol_single(self, mol):
-        fp = AllChem.GetMorganFingerprint(
-            mol, 3, useCounts=True, useFeatures=True)
+        gen = rdFingerprintGenerator.GetMorganGenerator(
+            radius=3,
+            atomInvariantsGenerator=rdFingerprintGenerator.GetMorganFeatureAtomInvGen())
+        fp = gen.GetSparseCountFingerprint(mol)
         size = 2048
         nfp = np.zeros((1, size), np.int32)
         for idx, v in fp.GetNonzeroElements().items():
@@ -375,14 +377,16 @@ class drd2Activity(EvaluationFunction):
         return nfp
 
     def _fingerprints_from_mol_batched(self, listMols):
+        gen = rdFingerprintGenerator.GetMorganGenerator(
+            radius=3,
+            atomInvariantsGenerator=rdFingerprintGenerator.GetMorganFeatureAtomInvGen())
         size = 2048
         nfp = np.zeros((len(listMols), size), np.int32)
         invalids = np.zeros(len(listMols), dtype=bool)
 
         for i, mol in enumerate(listMols):
             if mol:
-                fp = AllChem.GetMorganFingerprint(
-                    mol, 3, useCounts=True, useFeatures=True)
+                fp = gen.GetSparseCountFingerprint(mol)
                 for idx, v in fp.GetNonzeroElements().items():
                     nidx = idx % size
                     nfp[i, nidx] += int(v)

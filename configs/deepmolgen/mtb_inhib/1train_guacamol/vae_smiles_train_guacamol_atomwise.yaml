@@ -1,0 +1,59 @@
+# VAE + SMILES — Pre-train on GuacaMol
+task: mainTrain
+
+# Model
+model: mosesVAE
+notation: SMILESnotation
+
+# Tokenization
+tokenization:
+  method: atomwise # Options: fixed_vocab, char_level, atomwise, smilespe
+
+# Preprocessing
+preprocessing:
+  padding: true # Enable padding for fixed-length sequences
+  canonicalize: true # Canonicalize SMILES for consistency
+  remove_stereochemistry: false # Keep stereochemistry information (guacamol has no stereochemistry)
+  filter_invalid: true # Remove invalid SMILES before training
+
+# Dataset
+dataset: guacamol
+trainPath: data/guacamol/guacamol_train.smi
+validationPath: data/guacamol/guacamol_test.smi
+
+# Training
+trainConfigs:
+  metrics:
+    - reconstructionMetric: 10
+    - samplingMetric: 10
+    - checkpointSave: 5
+    - molecularPropertiesMetric: 5
+    - chemicalSpaceUMAPStable:
+        {
+          epochTrigger: 15,
+          landmarkSize: 3000,
+          landmark_presample: 200000,
+          bg_subsample: 30000,
+          use_full_tanimoto: false,
+          compute_train_percentiles: false,
+          fp_cache_path: data/guacamol/.umap_fp_cache_200k_s42.npz,
+        }
+    - latentSpaceMetric: 10
+    - generationQualityMetric: 10
+    - fcdMetric: { epochTrigger: 15 } # Fréchet ChemNet Distance vs training set
+    - mosesMetric: { finalOnly: true } # Full MOSES benchmarking suite vs validation set (final epoch only)
+    - temperatureSweepMetric: { finalOnly: true } # Validity vs temperature sweep at final epoch
+    # Dict syntax: {metricName: epochTrigger} or {metricName: {param: value, ...}}
+  teacher: false # Teacher forcing disabled
+  latAnneal: true # KL annealing enabled
+  free_bits: 0.5 # Prevent posterior collapse (KL floor per dimension)
+  epochs: 150 # Total training epochs
+  batchSize: 512 # Batch size
+  learn_rate: 0.0003
+
+# Hardware
+# Single GPU: use integer, e.g., gpu: 3
+# Multi-GPU: use list, e.g., gpu: [2, 3] for DataParallel on 2 GPUs
+gpu: 7 # VAE SMILES
+threads: 80 # CPU threads for data loading
+docker: false # Not running in Docker

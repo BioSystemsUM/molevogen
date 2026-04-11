@@ -338,14 +338,24 @@ def plotFineTune(dicEvals):
         media = [values[i][values[i] != 0].mean() for i in range(
             values.shape[0])]  # only consider valid mols
         axe[0].plot(media, '-', zorder=3, lw=3, label="sweeteners")
+    n_epochs = len(metrics["valid"])
+    # Choose tick spacing to avoid crowding: ~10-15 ticks max
+    if n_epochs <= 20:
+        tick_step = 1
+    elif n_epochs <= 50:
+        tick_step = 5
+    else:
+        tick_step = 10
+
     for i in [0, 1]:
         axe[i].grid(visible=True, axis='y', zorder=0, color='lavender')
         axe[i].legend()
         axe[i].set_ylabel("%")
         axe[i].set_xlabel("Epoch")
-        axe[i].set_xticks([x for x in range(len(metrics["valid"]))])
-        axe[i].set_xticklabels([str(x)
-                               for x in range(1, len(metrics["valid"])+1)])
+        tick_positions = list(range(0, n_epochs, tick_step))
+        tick_labels = [str(x + 1) for x in tick_positions]
+        axe[i].set_xticks(tick_positions)
+        axe[i].set_xticklabels(tick_labels)
         axe[i].spines['top'].set_visible(False)
         axe[i].spines['right'].set_visible(False)
         axe[i].spines['bottom'].set_visible(False)

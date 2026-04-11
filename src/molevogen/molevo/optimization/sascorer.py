@@ -20,7 +20,7 @@
 
 
 from rdkit import Chem
-from rdkit.Chem import rdMolDescriptors
+from rdkit.Chem import rdMolDescriptors, rdFingerprintGenerator
 import pickle
 
 import math
@@ -56,8 +56,8 @@ def calculateScore(m):
         readFragmentScores()
 
     # fragment score
-    fp = rdMolDescriptors.GetMorganFingerprint(m,
-                                               2)  # <- 2 is the *radius* of the circular fingerprint
+    _morgan_gen = rdFingerprintGenerator.GetMorganGenerator(radius=2)
+    fp = _morgan_gen.GetSparseCountFingerprint(m)
     fps = fp.GetNonzeroElements()
     score1 = 0.
     nf = 0

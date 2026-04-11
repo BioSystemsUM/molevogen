@@ -4,13 +4,13 @@ task: mainTFL
 # Model (loads pre-trained checkpoint)
 model: mosesAAE
 notation: SMILESnotation
-name: checkpoint_100
-timetrained: REPLACE_WITH_TRAINING_TIMESTAMP
+name: checkpoint_120
+timetrained: 2026-04-04_21-19-27_guacamol_mosesAAE_SMILES
 
 # Transfer learning datasets
 transferLearn:
   - path: data/mtb/smiles_active_h37rv_nr_mdr.smi
-  - epochs: 50
+  - epochs: 150
 
 # Preprocessing for TFL data
 # largest_fragment: strip salts/counterions, keep the largest organic fragment
@@ -24,22 +24,22 @@ preprocessing:
 trainConfigs:
   metrics:
     - finetuneMetric: 1
-    - checkpointSave: 1
+    - checkpointSave: 5
     - h37rvMetric:
         epochTrigger: 10
-        gpu: 0
+        gpu: 2
         device: cuda
     - generationQualityMetric: 10
-    - chemicalSpaceTSNEEvery5
-    - molecularPropertiesDualEvery10
+    - chemicalSpaceTSNE: 10
+    - molecularPropertiesDualMetric: 10
   teacher: false
   latAnneal: false
   batchSize: 256
-  #learn_rate: 0.0003
+  # learn_rate: uses default decaying schedule (0.0005 → 0.0002)
 
 # Hardware
 # Single GPU: use integer, e.g., gpu: 3
 # Multi-GPU: use list, e.g., gpu: [2, 3] for DataParallel on 2 GPUs
-gpu: 6
+gpu: 5
 threads: 80 # CPU threads for data loading
 docker: false # Not running in Docker

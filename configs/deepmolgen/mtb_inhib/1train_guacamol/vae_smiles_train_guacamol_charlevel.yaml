@@ -8,6 +8,7 @@ notation: SMILESnotation
 # Tokenization
 tokenization:
   method: char_level # Options: fixed_vocab, char_level, atomwise, smilespe
+  merge_halogens: true
 
 # Preprocessing
 preprocessing:

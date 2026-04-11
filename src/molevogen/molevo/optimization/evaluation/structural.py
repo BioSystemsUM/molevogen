@@ -1,6 +1,6 @@
 import numpy as np
 from rdkit import Chem, DataStructs
-from rdkit.Chem import AllChem
+from rdkit.Chem import AllChem, rdFingerprintGenerator
 from rdkit.Chem import EnumerateStereoisomers
 from rdkit.Chem.EnumerateStereoisomers import StereoEnumerationOptions
 
@@ -99,8 +99,9 @@ class similarityToInitial(EvaluationFunction):
         super(similarityToInitial, self).__init__(
             maximize=True, worst_fitness=-100.0)
 
-        self.init_fingerprints = [AllChem.GetMorganFingerprint(
-            Chem.MolFromSmiles(ith_smi), 2) for ith_smi in initial_population]
+        _morgan_gen = rdFingerprintGenerator.GetMorganGenerator(radius=2)
+        self.init_fingerprints = [_morgan_gen.GetSparseCountFingerprint(
+            Chem.MolFromSmiles(ith_smi)) for ith_smi in initial_population]
         self.threshold = threshold
         self.constraint = constraint
 
@@ -108,7 +109,8 @@ class similarityToInitial(EvaluationFunction):
 
         mol = Chem.MolFromSmiles(candidate)
         if mol:
-            fp = AllChem.GetMorganFingerprint(mol, 2)
+            _morgan_gen = rdFingerprintGenerator.GetMorganGenerator(radius=2)
+            fp = _morgan_gen.GetSparseCountFingerprint(mol)
             similarities = DataStructs.BulkTanimotoSimilarity(
                 fp, self.init_fingerprints)
 
@@ -123,9 +125,10 @@ class similarityToInitial(EvaluationFunction):
     def _get_fitness_batch(self, listMols):
         listScores = []
 
+        _morgan_gen = rdFingerprintGenerator.GetMorganGenerator(radius=2)
         for mol in listMols:
             if mol:
-                fp = AllChem.GetMorganFingerprint(mol, 2)
+                fp = _morgan_gen.GetSparseCountFingerprint(mol)
                 similarities = DataStructs.BulkTanimotoSimilarity(
                     fp, self.init_fingerprints)
 
@@ -153,8 +156,9 @@ class constrained_PlogP_improvement(EvaluationFunction):
             maximize=True, worst_fitness=-100.0)
 
         self.initial_population = initial_population
-        self.init_fingerprints = [AllChem.GetMorganFingerprint(
-            Chem.MolFromSmiles(ith_smi), 2) for ith_smi in self.initial_population]
+        _morgan_gen = rdFingerprintGenerator.GetMorganGenerator(radius=2)
+        self.init_fingerprints = [_morgan_gen.GetSparseCountFingerprint(
+            Chem.MolFromSmiles(ith_smi)) for ith_smi in self.initial_population]
         self.score = AggregatedSum(
             [logP(), syntheticAccessibility(), numberLargeRings()], [1, -1, -1])
 
@@ -162,7 +166,8 @@ class constrained_PlogP_improvement(EvaluationFunction):
 
         mol = Chem.MolFromSmiles(candidate)
         if mol:
-            fp = AllChem.GetMorganFingerprint(mol, 2)
+            _morgan_gen = rdFingerprintGenerator.GetMorganGenerator(radius=2)
+            fp = _morgan_gen.GetSparseCountFingerprint(mol)
             similarities = DataStructs.BulkTanimotoSimilarity(
                 fp, self.init_fingerprints)
 
@@ -184,9 +189,10 @@ class constrained_PlogP_improvement(EvaluationFunction):
     def _get_fitness_batch(self, listMols):
         listScores = []
 
+        _morgan_gen = rdFingerprintGenerator.GetMorganGenerator(radius=2)
         for mol in listMols:
             if mol:
-                fp = AllChem.GetMorganFingerprint(mol, 2)
+                fp = _morgan_gen.GetSparseCountFingerprint(mol)
                 similarities = DataStructs.BulkTanimotoSimilarity(
                     fp, self.init_fingerprints)
 
@@ -263,13 +269,14 @@ class NoveltyFilter(EvaluationFunction):
             print(f"   Loading {len(training_smiles)} training molecules...")
 
             # Precompute fingerprints for efficient similarity calculation
+            _morgan_gen = rdFingerprintGenerator.GetMorganGenerator(radius=2)
             valid_fps = 0
             for smi in training_smiles:
                 try:
                     mol = Chem.MolFromSmiles(smi)
                     if mol is not None:
                         # Use Morgan fingerprints (ECFP4) for similarity calculation
-                        fp = AllChem.GetMorganFingerprint(mol, 2)
+                        fp = _morgan_gen.GetSparseCountFingerprint(mol)
                         self.training_fingerprints.append(fp)
                         valid_fps += 1
                 except Exception:
@@ -309,7 +316,8 @@ class NoveltyFilter(EvaluationFunction):
                 return 1.0
 
             # Compute Morgan fingerprint for candidate
-            candidate_fp = AllChem.GetMorganFingerprint(mol, 2)
+            _morgan_gen = rdFingerprintGenerator.GetMorganGenerator(radius=2)
+            candidate_fp = _morgan_gen.GetSparseCountFingerprint(mol)
 
             # Find maximum Tanimoto similarity to training set
             max_similarity = 0.0

@@ -115,6 +115,11 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
         if hasattr(self.modelDecoder, 'eval'):
             self.modelDecoder.eval()
 
+        # Temporarily set batchSize=1 for decoders that hardcode it in reshape
+        orig_batch_size = getattr(self.modelDecoder, 'batchSize', None)
+        if orig_batch_size is not None:
+            self.modelDecoder.batchSize = 1
+
         with torch.no_grad():
             out = None
             # Build a dummy target in case the decoder needs teacher-forcing input.
@@ -147,6 +152,10 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
                     "This indicates the decoder was built for a different vocabulary.\n"
                     "Fixes: (1) rebuild the decoder with the saved notation and load state_dict, or (2) load the original notation mapping used at training time."
                 )
+
+        # Restore original batchSize
+        if orig_batch_size is not None:
+            self.modelDecoder.batchSize = orig_batch_size
 
     def saveModel(self, modelDir, epoch=None):
         raise NotImplementedError

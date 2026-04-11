@@ -34,9 +34,14 @@ except ImportError:
         "SmilesPE not available. Install with 'pip install SmilesPE' to use tokenization_method='smilespe'")
 
 
+# Two-letter tokens that char_level can optionally keep as single tokens
+_MULTICHAR_ATOMS = re.compile(r'Br|Cl')
+
+
 class SMILESnotation(baseNotation):
     def __init__(self, listSMILES=None, tokenization_method: str = 'fixed_vocab',
-                 smilespe_vocab_path: Optional[str] = None):
+                 smilespe_vocab_path: Optional[str] = None,
+                 merge_halogens: bool = False):
         """
         Initialize SMILES notation with flexible tokenization.
 
@@ -51,11 +56,16 @@ class SMILESnotation(baseNotation):
             - 'smilespe': Use SMILES Pair Encoding (BPE) tokenizer
         smilespe_vocab_path : str, optional
             Path to smilespe vocabulary file (required if tokenization_method='smilespe')
+        merge_halogens : bool, default False
+            Only used with tokenization_method='char_level'. When True, multi-character
+            atoms Cl and Br are kept as single tokens instead of being split into
+            individual characters.
         """
         # Call parent init FIRST before we set up charToInt
         super(SMILESnotation, self).__init__()
 
         self.tokenization_method = tokenization_method
+        self.merge_halogens = merge_halogens
 
         # Backward compatibility: if listSMILES provided but no method specified, use char_level
         if listSMILES is not None and tokenization_method == 'fixed_vocab':
@@ -133,20 +143,26 @@ class SMILESnotation(baseNotation):
         print('Using fixed vocabulary with size:', len(self.charToInt))
 
     def _init_char_level(self, listSMILES: List[str]):
-        """Build vocabulary from training data with TRUE character-level tokens (single characters only)."""
-        print('Building TRUE character-level vocabulary from training set...')
+        """Build vocabulary from training data with character-level tokens.
+
+        When self.merge_halogens is True, Cl and Br are kept as single tokens;
+        otherwise every character is its own token.
+        """
+        merge = self.merge_halogens
+        label = 'character-level (merge_halogens)' if merge else 'TRUE character-level'
+        print(f'Building {label} vocabulary from training set...')
         self.tokenizerFlag = True
-        # For char_level, extract unique individual characters
-        unique_chars = set()
+
+        unique_tokens: set = set()
         for smi in listSMILES:
-            unique_chars.update(smi)
+            if merge:
+                unique_tokens.update(self._char_level_tokenize(smi))
+            else:
+                unique_tokens.update(smi)
 
-        # Create vocabulary from unique characters
-        self.charToInt = {char: idx for idx,
-                          char in enumerate(sorted(unique_chars))}
+        self.charToInt = {tok: idx for idx, tok in enumerate(sorted(unique_tokens))}
 
-        print(
-            f'Character-level vocabulary created with size: {len(self.charToInt)} (before special tokens)')
+        print(f'{label} vocabulary created with size: {len(self.charToInt)} (before special tokens)')
         print('Vocabulary:', self.charToInt)
 
     def _init_atomwise(self, listSMILES: List[str]):
@@ -225,7 +241,8 @@ class SMILESnotation(baseNotation):
             return tokens
 
         if self.tokenization_method == 'char_level':
-            # TRUE character-level: every character is a token
+            if self.merge_halogens:
+                return self._char_level_tokenize(smiles)
             return list(smiles)
 
         # Atomwise tokenization for 'fixed_vocab'
@@ -256,6 +273,21 @@ class SMILESnotation(baseNotation):
                     i += 1
 
         return tokenized
+
+    @staticmethod
+    def _char_level_tokenize(smiles: str) -> List[str]:
+        """Character-level tokenization that keeps Br and Cl as single tokens."""
+        tokens: list = []
+        i = 0
+        while i < len(smiles):
+            two = smiles[i:i + 2]
+            if two in ('Br', 'Cl'):
+                tokens.append(two)
+                i += 2
+            else:
+                tokens.append(smiles[i])
+                i += 1
+        return tokens
 
     def replace_halogen(self, string):
         """Regex to replace Br and Cl with single letters"""

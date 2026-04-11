@@ -144,6 +144,7 @@ Thumbs.db
 
 # Predictive model training artifacts (extensionless pickled models, scalers, HP results)
 src/molevogen/molevo/predictiveModels/latestEnsemble/
+src/molevogen/molevo/predictiveModels/sweetEnsemble/stratified_split/
 
 
 # Specific to this project

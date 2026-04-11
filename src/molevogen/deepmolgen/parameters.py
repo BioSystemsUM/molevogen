@@ -509,6 +509,8 @@ def addTflParams(configs):
         "latAnneal",  False)
     configs["trainConfigs"]["teacher"] = configs["trainConfigs"].get(
         "teacher",    False)
+    configs["trainConfigs"]["pre_train"] = configs["trainConfigs"].get(
+        "pre_train",  0)
 
     # Read CLI params
     parser = argparse.ArgumentParser()

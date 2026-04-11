@@ -16,7 +16,6 @@ from compoundFeaturization.rdkitDescriptors import TwoDimensionDescriptors
 
 import numpy as np
 
-
 def interface_to_run_ensemble(molecules, list_of_model_paths, models_folder_path, worst_fitness=0.0):
     rdk_fingerprints = None
     ecfp4_fingerprints = None
@@ -122,8 +121,7 @@ def interface_to_run_ensemble(molecules, list_of_model_paths, models_folder_path
     ids = list(dataset.ids)
 
     final_results = np.full(len(molecules), worst_fitness)
-    zip_iterator = zip(ids, mean_predictions)
-    res_dict = dict(zip_iterator)
+
     print(res_dict)
     print(type(ids[0]), type(mean_predictions[0]))
 

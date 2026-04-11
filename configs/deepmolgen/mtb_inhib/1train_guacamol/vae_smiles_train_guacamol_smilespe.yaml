@@ -7,7 +7,7 @@ notation: SMILESnotation
 
 # Tokenization
 tokenization:
-  method: atomwise # Options: fixed_vocab, char_level, atomwise, smilespe
+  method: smilespe # Options: fixed_vocab, char_level, atomwise, smilespe
 
 # Preprocessing
 preprocessing:
@@ -54,6 +54,6 @@ trainConfigs:
 # Hardware
 # Single GPU: use integer, e.g., gpu: 3
 # Multi-GPU: use list, e.g., gpu: [2, 3] for DataParallel on 2 GPUs
-gpu: 2 # VAE SMILES
+gpu: 6 # VAE SMILES
 threads: 80 # CPU threads for data loading
 docker: false # Not running in Docker

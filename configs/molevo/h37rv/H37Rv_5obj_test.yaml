@@ -7,16 +7,16 @@ exp_name: H37Rv_4obj_test
 resultsPath: results/H37Rv/test/
 
 # === Generative Model (from deepmolgen results) ===
-model: [mosesVAE]
-deepmolgen_results_dir: ../../deepmolgen/results/2026-03-27_11-04-12_guacamol_mosesVAE_SMILES
-checkpoint_epoch: 100
+model: mosesVAE
+deepmolgen_results_dir: ../../deepmolgen/results/2026-04-07_08-53-25_guacamol_mosesVAE_SMILES
+checkpoint_epoch: 115
 dimensions: 128
 
 # === Evolutionary Algorithm ===
 case: evolveH37Rv
 algorithm: NSGAIII
 multiObjective: true
-num_objectives: 4  # 4 = combine Lipinski+QED/SA into drug-likeness (recommended), 5 = separate
+num_objectives: 4 # 4 = combine Lipinski+QED/SA into drug-likeness (recommended), 5 = separate
 generations: 2
 repeats: 1
 
@@ -32,8 +32,8 @@ init_pop_size: 20
 # === H37Rv Regression Model ===
 h37rv_deployment_dir: /home/malves/predinhib_mtb/deployment/h37rv_reg_deployment/
 h37rv_score_mode: sigmoid
-h37rv_sigmoid_steepness: 2.0  # 2-5 range; 2=smoother gradient, 5=sharper selectivity
-h37rv_gpu: 0      # Physical GPU for KPGT embedding subprocess
+h37rv_sigmoid_steepness: 2.0 # 2-5 range; 2=smoother gradient, 5=sharper selectivity
+h37rv_gpu: 0 # Physical GPU for KPGT embedding subprocess
 h37rv_device: cuda # Torch device for regression DNN: cpu, cuda, auto
 
 # === Single-objective weights (only used if multiObjective: false) ===
@@ -46,9 +46,9 @@ toxModelJsonPath: ../predictiveModels/tox21MultiDNNModel/model.json
 
 # === Novelty Filter ===
 novelty_training_data: ../../../../data/mtb/smiles_active_h37rv_nr_mdr.smi
-novelty_threshold: 0.7
+novelty_threshold: 0.8
 
 # === System Settings ===
 docker: false
-gpu: 0        # GPU for the generative model (VAE encoding/decoding)
+gpu: 0 # GPU for the generative model (VAE encoding/decoding)
 threads: 40

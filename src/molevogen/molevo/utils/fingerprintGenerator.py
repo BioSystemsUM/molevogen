@@ -8,7 +8,7 @@ Created on Wed Feb 27 15:36:08 2019
 import pandas as pd
 import numpy as np
 from rdkit import Chem, DataStructs
-from rdkit.Chem import rdMolDescriptors, MACCSkeys, rdReducedGraphs, rdmolops
+from rdkit.Chem import rdMolDescriptors, rdFingerprintGenerator, MACCSkeys, rdReducedGraphs, rdmolops
 from rdkit.Chem.Fingerprints import FingerprintMols
 from rdkit.Chem.Pharm2D import Gobbi_Pharm2D, Generate
 
@@ -64,10 +64,8 @@ class fingerprintGenerator():
 
     def _getMorganFingerprint(self, molecule: str, radius: int = 2, nBits: int = 1024) -> np.ndarray:
         try:
-            arr = np.zeros((nBits,))
-            desc = rdMolDescriptors.GetMorganFingerprintAsBitVect(
-                Chem.MolFromSmiles(str(molecule)), radius, nBits)
-            DataStructs.ConvertToNumpyArray(desc, arr)
+            gen = rdFingerprintGenerator.GetMorganGenerator(radius=radius, fpSize=nBits)
+            arr = gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(str(molecule))).astype(float)
         except Exception as e:
             print('error in smile: ' + str(molecule))
             arr = np.full(nBits, np.nan)
