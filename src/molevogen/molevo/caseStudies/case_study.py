@@ -104,14 +104,13 @@ class caseStudy():
         self.configs["resultsPath"] = self.origResultsPath
 
     def run_case(self):
-        models = self.configs["model"].copy()
+        _m = self.configs["model"]
+        models = list(_m) if isinstance(_m, list) else [_m]
         self.origResultsPath = self.configs["resultsPath"]
 
         # Check if using new deepmolgen_results_dir mode
         if "deepmolgen_results_dir" in self.configs:
             # New mode: model paths resolved automatically from results dir
-            if not isinstance(models, list):
-                models = [models]
             for model in models:
                 self.configs["model"] = model
                 self.configs["resultsPath"] = self.origResultsPath

@@ -198,6 +198,11 @@ exclude_lines = [
     "@abstractmethod",
 ]
 
+[tool.pylint.main]
+ignore-paths = [
+    "src/molevogen/molevo/predictiveModels/sweetEnsemble",
+]
+
 [tool.pylint.format]
 max-line-length = 100
 

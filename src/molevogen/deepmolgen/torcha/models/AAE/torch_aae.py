@@ -47,6 +47,7 @@ class torchAAE(torchAE):
     def createModel(self, modelDir=None, justDecoder=False):
         import json
         from pathlib import Path
+        self.modelDiscriminator = None  # may not be loaded when only enc+dec paths given
 
         def _state_and_meta_paths(pth_str):
             p = Path(pth_str)
@@ -174,7 +175,10 @@ class torchAAE(torchAE):
             raise ValueError("Invalid modelDir provided")
 
     def getModel(self):
-        return self.modelEncoder, self.modelDecoder, self.modelDiscriminator
+        parts = [self.modelEncoder, self.modelDecoder]
+        if self.modelDiscriminator is not None:
+            parts.append(self.modelDiscriminator)
+        return tuple(parts)
 
     def saveModel(self, modelDir, epoch=None):
         from pathlib import Path
@@ -598,7 +602,10 @@ class torchAAE(torchAE):
 
         return dicTrain, dicEvals
 
-    def reconstructLatent(self, latentVectors, maxLen=-1, temperature=1.0, device="cuda"):
+    def reconstructLatent(self, latentVectors, maxLen=-1, temperature=1.0, device=None):
+        # Derive device from input tensor to avoid hardcoded "cuda" when CUDA context is broken
+        if device is None:
+            device = latentVectors.device
         # Initial values
         if maxLen < 0:
             maxLen = self.strLength

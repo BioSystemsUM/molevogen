@@ -16,7 +16,7 @@ case: evolveH37Rv
 algorithm: NSGAIII
 multiObjective: true
 num_objectives: 4
-generations: 50
+generations: 45
 repeats: 3
 
 # === Temperature ===
@@ -24,12 +24,13 @@ temperature: 0.5
 
 # === Population ===
 init_pop_type: random
-init_pop_size: 330
+init_pop_size: 364
 
 # === H37Rv Regression Model ===
 h37rv_deployment_dir: /home/malves/predinhib_mtb/deployment/h37rv_reg_deployment/
 h37rv_score_mode: sigmoid
-h37rv_sigmoid_steepness: 2.0
+h37rv_sigmoid_steepness: 1.0
+h37rv_mic_log_threshold: 0.0
 h37rv_gpu: 3
 h37rv_device: cuda
 

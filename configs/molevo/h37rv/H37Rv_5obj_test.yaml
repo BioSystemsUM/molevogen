@@ -18,7 +18,7 @@ algorithm: NSGAIII
 multiObjective: true
 num_objectives: 4 # 4 = combine Lipinski+QED/SA into drug-likeness (recommended), 5 = separate
 generations: 2
-repeats: 1
+repeats: 2
 
 # === Temperature (decoding from latent space) ===
 # Higher = more diversity in decoded molecules. 0.5 = conservative, 0.7-1.0 = exploratory
@@ -32,7 +32,8 @@ init_pop_size: 20
 # === H37Rv Regression Model ===
 h37rv_deployment_dir: /home/malves/predinhib_mtb/deployment/h37rv_reg_deployment/
 h37rv_score_mode: sigmoid
-h37rv_sigmoid_steepness: 2.0 # 2-5 range; 2=smoother gradient, 5=sharper selectivity
+h37rv_sigmoid_steepness: 1.0 # Lower = broader gradient; higher = sharper selectivity
+h37rv_mic_log_threshold: 0.0 # Centered at MIC=1μM (default was -1.0 = 10μM)
 h37rv_gpu: 0 # Physical GPU for KPGT embedding subprocess
 h37rv_device: cuda # Torch device for regression DNN: cpu, cuda, auto
 

@@ -36,12 +36,13 @@ class evolveH37Rv(caseStudy):
         h37rv_deployment_dir = configInsi.get('h37rv_deployment_dir', None)
         score_mode = configInsi.get('h37rv_score_mode', 'sigmoid')
         sigmoid_steepness = configInsi.get('h37rv_sigmoid_steepness', 2.0)
+        mic_log_threshold = configInsi.get('h37rv_mic_log_threshold', -1.0)
         h37rv_gpu = configInsi.get('h37rv_gpu', configInsi.get('gpu', 0))
         h37rv_device = configInsi.get('h37rv_device', 'cuda')
 
         print("H37Rv Regression Optimization Configuration:")
         print(f"   Deployment dir: {h37rv_deployment_dir or 'auto-detect'}")
-        print(f"   Score mode: {score_mode} (steepness={sigmoid_steepness})")
+        print(f"   Score mode: {score_mode} (steepness={sigmoid_steepness}, threshold={mic_log_threshold})")
         print(f"   GPU: {h37rv_gpu}, Device: {h37rv_device}")
         print(f"   Objectives: {num_objectives}")
 
@@ -50,6 +51,7 @@ class evolveH37Rv(caseStudy):
             deployment_dir=h37rv_deployment_dir,
             score_mode=score_mode,
             sigmoid_steepness=sigmoid_steepness,
+            mic_log_threshold=mic_log_threshold,
             gpu=h37rv_gpu, device=h37rv_device,
             maximize=True, worst_fitness=0.0)
 
@@ -91,7 +93,7 @@ class evolveH37Rv(caseStudy):
                 problem = chemicalProblem(objectiveFunctions, configs=configInsi)
 
             print("\n4-Objective Optimization (recommended for NSGA-III):")
-            print(f"   1. H37Rv Regression ({score_mode}, steepness={sigmoid_steepness})")
+            print(f"   1. H37Rv Regression ({score_mode}, steepness={sigmoid_steepness}, threshold={mic_log_threshold})")
             print("   2. Toxicity Safety (0-1)")
             print("   3. Drug-likeness (Lipinski + QED/SA combined)")
             print(f"   4. Novelty (1 - max_similarity, threshold={similarity_threshold})")
@@ -113,7 +115,7 @@ class evolveH37Rv(caseStudy):
                 problem = chemicalProblem(objectiveFunctions, configs=configInsi)
 
             print("\n5-Objective Optimization:")
-            print(f"   1. H37Rv Regression ({score_mode}, steepness={sigmoid_steepness})")
+            print(f"   1. H37Rv Regression ({score_mode}, steepness={sigmoid_steepness}, threshold={mic_log_threshold})")
             print("   2. Toxicity Safety (0-1)")
             print("   3. Lipinski (fractional)")
             print("   4. QED+SA (continuous)")
