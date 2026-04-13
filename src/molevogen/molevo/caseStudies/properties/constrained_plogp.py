@@ -8,6 +8,7 @@ from molevogen.molevo.optimization.evaluation import (
     constrained_PlogP_improvement, similarityToInitial,
     logP, syntheticAccessibility, numberLargeRings
 )
+
 from molevogen.deepmolgen import smUtils
 
 

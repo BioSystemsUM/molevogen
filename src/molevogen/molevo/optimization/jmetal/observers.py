@@ -233,8 +233,9 @@ class PopulationObserver(Observer):
         evaluations = kwargs.get('EVALUATIONS', 0)
         generation = evaluations // max(1, self.population_size)
 
-        # Debug: Check if update is being called (disabled for production)
-        # print(f"PopulationObserver.update() called: population={len(population)}, evaluations={evaluations}, generation={generation}")
+        # In single-objective GA, JMetal may pass a single solution instead of a list
+        if not isinstance(population, (list, tuple)):
+            population = [population]
 
         # Track population evolution timeline (critical for publication analysis)
         timeline_entry = {

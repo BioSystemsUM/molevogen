@@ -1,0 +1,32 @@
+# Dummy single-objective case study — logP + QED (no GPU / external models)
+task: molevo
+
+# === Experiment Settings ===
+exp_name: Dummy_SO_test
+resultsPath: results/Dummy/SO_test/
+
+# === Generative Model ===
+model: mosesVAE
+deepmolgen_results_dir: ../../deepmolgen/results/2026-04-07_08-53-25_guacamol_mosesVAE_SMILES_tfl_2026-04-10_22-06-53_smiles_active_h37rv_nr_mdr
+checkpoint_epoch: 140
+dimensions: 128
+
+# === Evolutionary Algorithm ===
+case: evolveDummy
+algorithm: GA
+multiObjective: false
+num_objectives: 1
+generations: 3
+repeats: 1
+
+# === Temperature ===
+temperature: 0.5
+
+# === Population ===
+init_pop_type: random
+init_pop_size: 30
+
+# === System Settings ===
+docker: false
+gpu: 0
+threads: 4

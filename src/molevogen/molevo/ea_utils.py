@@ -185,6 +185,8 @@ def savePop(final_pop, configs, objectiveFuncNames, objectiveFunctions, totalGen
 
         pop = []
         skipped_count = 0
+        n_expected_cols = len(objectiveFuncNames.split(';'))
+
         for i, solution in enumerate(final_pop):
             if use_evaluation and listScores is not None:
                 # Use freshly computed scores (directSample case)
@@ -205,14 +207,22 @@ def savePop(final_pop, configs, objectiveFuncNames, objectiveFunctions, totalGen
 
             pop.append(listSMILES[i])
 
-            # Convert objectives to strings, reversing JMetal's internal negation
-            # JMetal negates maximization objectives (stores as -score); reverse that for output
-            a = []
-            for j, score in enumerate(stored_objectives):
-                val = float(score)
-                if objectiveFunctions and j < len(objectiveFunctions) and getattr(objectiveFunctions[j], 'maximize', False):
-                    val = abs(val)  # Reverse JMetal negation for maximization objectives
-                a.append(str(val))
+            # Check for component scores (SO mode with AggregatedSum)
+            solution_attrs = getattr(solution, 'attributes', {}) or {}
+            component_scores = solution_attrs.get('component_scores', None)
+
+            if component_scores is not None and len(component_scores) == n_expected_cols:
+                # Use individual component scores for CSV columns
+                a = [str(float(s)) for s in component_scores]
+            else:
+                # Convert objectives to strings, reversing JMetal's internal negation
+                # JMetal negates maximization objectives (stores as -score); reverse that for output
+                a = []
+                for j, score in enumerate(stored_objectives):
+                    val = float(score)
+                    if objectiveFunctions and j < len(objectiveFunctions) and getattr(objectiveFunctions[j], 'maximize', False):
+                        val = abs(val)  # Reverse JMetal negation for maximization objectives
+                    a.append(str(val))
 
             # Write to file with generation info if needed
             if complete_pop_flag:

@@ -126,12 +126,21 @@ class JMetalProblem(Problem[chemiSolution]):
         candidate = solution.variables
         p = self.problem.evaluate_solution(candidate, self.batched)
 
+        # Get component scores from AggregatedSum if available (SO mode)
+        component_scores = getattr(self.problem, '_last_component_scores', None)
+
         for i, original_score in enumerate(p):
             # JMetalPy only deals with minimization problems
             if self.obj_directions[i] == self.MAXIMIZE:
                 solution.objectives[i] = -1 * original_score
             else:
                 solution.objectives[i] = original_score
+
+        # Store individual component scores on solution (SO with AggregatedSum)
+        if component_scores is not None:
+            if not hasattr(solution, 'attributes') or solution.attributes is None:
+                solution.attributes = {}
+            solution.attributes['component_scores'] = list(component_scores[0])
 
         # Capture every evaluated solution before selection can drop it
         import copy
@@ -146,6 +155,9 @@ class JMetalProblem(Problem[chemiSolution]):
         listLatent = [solut.variables for solut in solution_list]
         listScores = self.problem.evaluate_solution(listLatent, self.batched)
 
+        # Get component scores from AggregatedSum if available (SO mode)
+        component_scores = getattr(self.problem, '_last_component_scores', None)
+
         for i, solution in enumerate(solution_list):
             for j, score in enumerate(listScores[i]):
                 # JMetalPy only deals with minimization problems
@@ -153,6 +165,12 @@ class JMetalProblem(Problem[chemiSolution]):
                     solution.objectives[j] = -1 * score
                 else:
                     solution.objectives[j] = score
+
+            # Store individual component scores on solution (SO with AggregatedSum)
+            if component_scores is not None and i < len(component_scores):
+                if not hasattr(solution, 'attributes') or solution.attributes is None:
+                    solution.attributes = {}
+                solution.attributes['component_scores'] = list(component_scores[i])
 
         # Capture every evaluated solution before selection can drop it
         import copy

@@ -153,8 +153,12 @@ class chemicalProblem(Problem):
         c = to_array(latentVect)
         decodMol = self.gen_model.latent2smiles(c, temperature=self.temperature)
 
+        self._last_component_scores = None
         for f in self.fevaluation:
             p.append(f(decodMol, batched=False))
+            # Capture component scores from AggregatedSum (SO mode)
+            if hasattr(f, '_last_component_scores'):
+                self._last_component_scores = f._last_component_scores
 
         return p
 
@@ -171,8 +175,12 @@ class chemicalProblem(Problem):
         listMols = [Chem.MolFromSmiles(smi) for smi in listSMILES]
 
         evals = []
+        self._last_component_scores = None
         for f in self.fevaluation:
             evals.append(f(listMols, batched=True))
+            # Capture component scores from AggregatedSum (SO mode)
+            if hasattr(f, '_last_component_scores'):
+                self._last_component_scores = f._last_component_scores
 
         return list(zip(*evals))
 

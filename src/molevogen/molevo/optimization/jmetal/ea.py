@@ -232,6 +232,12 @@ class EAWrapper(AbstractEA):
             val = population[i].variables[:]
             # const = self.problem.decode(val)
             solution = ProblemSolution(val, obj)
+            # Preserve attributes (e.g. component_scores from AggregatedSum SO mode)
+            source_attrs = getattr(population[i], 'attributes', None)
+            if source_attrs:
+                if not hasattr(solution, 'attributes'):
+                    solution.attributes = {}
+                solution.attributes.update(source_attrs)
             p.append(solution)
         return p
     

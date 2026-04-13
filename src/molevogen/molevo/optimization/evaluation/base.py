@@ -86,6 +86,7 @@ class AggregatedSum(EvaluationFunction):
         res = []
         for f in self.fevaluation:
             res.append(f._get_fitness_single(candidate))
+        self._last_component_scores = np.array([res])
         return np.dot(res, self.tradeoffs)
 
     def _get_fitness_batch(self, listMols):
@@ -94,6 +95,7 @@ class AggregatedSum(EvaluationFunction):
         for f in self.fevaluation:
             evals.append(f._get_fitness_batch(listMols))
         evals = np.transpose(np.array(evals))
+        self._last_component_scores = evals  # (N, num_components)
         res = np.dot(evals, self.tradeoffs)
         return res
 
