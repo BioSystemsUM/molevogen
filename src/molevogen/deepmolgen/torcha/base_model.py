@@ -5,7 +5,7 @@ from os import sys
 import os
 from typing import Optional, cast
 
-from torch.utils.data import *
+from torch.utils.data import DataLoader, Dataset
 
 from rdkit import rdBase
 rdBase.DisableLog('rdApp.error')

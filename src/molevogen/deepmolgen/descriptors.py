@@ -6,8 +6,6 @@ from matplotlib import pyplot as plt
 import random
 
 from rdkit import Chem
-from rdkit.Chem import AllChem
-from rdkit import DataStructs
 from rdkit.Chem import Descriptors
 from rdkit import rdBase
 rdBase.DisableLog('rdApp.error')
@@ -31,7 +29,7 @@ def calcDescriptors(listSMILES, onlyTwo=False, onlyThree=False):
             molec = Chem.MolFromSmiles(smils)
             Descriptors.ExactMolWt(molec)
             Chem.Crippen.MolLogP(molec)
-        except:
+        except Exception:
             print("REMOVED", i, "\t", smile, "\n")
             a = False
         if a:
@@ -269,7 +267,7 @@ def boxPlotMwRing(file1, file2, labels=None):
     # fill violin bodies with colors
     violin_colors = ['lightblue', 'lightgreen']
     for bplot in plots:
-        if type(bplot) == type((1, 2)):
+        if type(bplot) is type((1, 2)):
             continue
         for patch, color in zip(bplot['bodies'], violin_colors):
             patch.set_facecolor(color)

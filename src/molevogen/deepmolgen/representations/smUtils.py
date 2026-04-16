@@ -1,11 +1,9 @@
 import torch
 import pickle
-import pandas as pd
 import numpy as np
-import time
 from multiprocessing import Pool, cpu_count
 from rdkit import Chem
-from rdkit.Chem import AllChem, rdFingerprintGenerator
+from rdkit.Chem import rdFingerprintGenerator
 from rdkit import rdBase
 rdBase.DisableLog('rdApp.error')
 
@@ -189,9 +187,9 @@ def smilesDictDELisomeric():
 
 def getCharToInt(lang="SMILES", special=False, isomeric=False):
     if lang == "SMILES":
-        if special == True:
+        if special:
             smilesDictADDspecial()
-        if isomeric == True:
+        if isomeric:
             smilesDictADDisomeric()
         toRet = smilesDict.copy()
         smilesDictDELspecial()
@@ -267,19 +265,6 @@ def readSmilesFileClustered(fileDir):
             list_of_smiles.append(element)
 
     return smiles_dict, list_of_smiles
-
-
-def readClusteredSmilesFile(fileDir):
-    smiles = []
-    df = pd.read_csv(fileDir)
-    clusters = df['cluster'].unique()
-
-    with open(fileDir, "r") as infile:
-        for line in infile:
-            if len(line) > 2:
-                smiles.append(line.strip("\n"))
-
-    return smiles
 
 
 def readExcapeFile(fileDir):

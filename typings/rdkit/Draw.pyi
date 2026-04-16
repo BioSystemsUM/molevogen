@@ -1,0 +1,3 @@
+from typing import Any, Sequence, Tuple, Optional
+
+def MolsToGridImage(mols: Sequence[Any], molsPerRow: int = 4, subImgSize: Tuple[int, int] = (200, 200), legends: Optional[Sequence[str]] = None) -> Any: ...

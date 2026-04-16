@@ -8,17 +8,15 @@ version = "0.1.0"
 description = "Molecular Evolution and Generation Toolkit combining deep learning and evolutionary algorithms"
 readme = "README.md"
 requires-python = ">=3.11"
-license = {text = "MIT"}
-authors = [
-    {name = "Your Name", email = "your.email@example.com"}
-]
+license = { text = "BDS2" }
+authors = [{ name = "BiSBi" }]
 keywords = [
     "molecular-generation",
     "deep-learning",
     "evolutionary-algorithms",
     "cheminformatics",
     "drug-discovery",
-    "generative-models"
+    "generative-models",
 ]
 
 # Core dependencies (pip-installable only)
@@ -42,31 +40,16 @@ dependencies = [
 
 [project.optional-dependencies]
 # Chemistry dependencies (some require conda)
-chem = [
-    "selfies>=2.1.1",
-    "deepsmiles>=2.0.1",
-    "smilespe>=0.0.3",
-]
+chem = ["selfies>=2.1.1", "deepsmiles>=2.0.1", "smilespe>=0.0.3"]
 
 # Deep learning utilities (requires PyTorch via conda)
-deeplearning = [
-    "tensorboard>=2.15.0",
-    "fcd-torch>=1.0.7",
-]
+deeplearning = ["tensorboard>=2.15.0", "fcd-torch>=1.0.7"]
 
 # Evolutionary algorithms and optimization
-optimization = [
-    "inspyred>=1.0.2",
-    "jmetalpy>=1.7.0",
-    "deap>=1.4.1",
-]
+optimization = ["inspyred>=1.0.2", "jmetalpy>=1.7.0", "deap>=1.4.1"]
 
 # Probabilistic models and additional tools
-models = [
-    "pomegranate>=1.0.0",
-    "gensim>=4.3.2",
-    "statsmodels>=0.14.0",
-]
+models = ["pomegranate>=1.0.0", "gensim>=4.3.2", "statsmodels>=0.14.0"]
 
 # Data processing
 data = [
@@ -78,9 +61,7 @@ data = [
 ]
 
 # Visualization
-viz = [
-    "plotly>=5.18",
-]
+viz = ["plotly>=5.18"]
 
 # Development tools
 dev = [
@@ -100,19 +81,13 @@ dev = [
 
 # Case study-specific optional dependencies
 # Install with: pip install -e ".[sweet]"
-sweet = [
-    "deepmol>=1.0.0",
-]
+sweet = ["deepmol>=1.0.0"]
 
 # All extras combined
-all = [
-    "molevogen[chem,deeplearning,optimization,models,data,viz]",
-]
+all = ["molevogen[chem,deeplearning,optimization,models,data,viz]"]
 
 # All including development tools
-full = [
-    "molevogen[all,dev]",
-]
+full = ["molevogen[all,dev]"]
 
 [project.urls]
 
@@ -132,21 +107,17 @@ molevogen = ["configs/**/*.json", "*.yml", "*.yaml"]
 line-length = 100
 target-version = ['py311']
 include = '\.pyi?$'
-extend-exclude = '''
-/(
-  # directories
-  \.eggs
-  | \.git
-  | \.hg
-  | \.mypy_cache
-  | \.tox
-  | \.venv
-  | build
-  | dist
-  | data
-  | results
-)/
-'''
+extend-exclude = "(\\.eggs|\\.git|\\.hg|\\.mypy_cache|\\.tox|\\.venv|build|dist|data|results)"
+
+# Ruff configuration
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = ["src/molevogen/molevo/predictiveModels/**"]
+
+[tool.ruff.lint.per-file-ignores]
+# Notebook cells share state across cells; ruff extension may not track cross-cell names
+"*.ipynb" = ["F821", "E402"]
 
 # isort configuration
 [tool.isort]
@@ -181,11 +152,7 @@ markers = [
 # Coverage configuration
 [tool.coverage.run]
 source = ["src/molevogen"]
-omit = [
-    "*/tests/*",
-    "*/test_*.py",
-    "*/__init__.py",
-]
+omit = ["*/tests/*", "*/test_*.py", "*/__init__.py"]
 
 [tool.coverage.report]
 exclude_lines = [
@@ -199,9 +166,7 @@ exclude_lines = [
 ]
 
 [tool.pylint.main]
-ignore-paths = [
-    "src/molevogen/molevo/predictiveModels/sweetEnsemble",
-]
+ignore-paths = ["src/molevogen/molevo/predictiveModels"]
 
 [tool.pylint.format]
 max-line-length = 100
@@ -209,7 +174,14 @@ max-line-length = 100
 # Pyright/Pylance configuration for VS Code
 [tool.pyright]
 include = ["src"]
-ignore = ["**/node_modules", "**/__pycache__", "**/*_ori.py", "**/results", "**/h37rv_reg_deployment"]
+ignore = [
+    "**/node_modules",
+    "**/__pycache__",
+    "**/*_ori.py",
+    "**/results",
+    "**/h37rv_reg_deployment",
+    "src/molevogen/molevo/predictiveModels/**",
+]
 reportMissingImports = true
 reportMissingTypeStubs = false
 # Suppress nn.Module.__setattr__ false positives and related type noise
@@ -241,6 +213,13 @@ ignore_missing_imports = true
 exclude = [".*_ori\\.py$", "results/"]
 
 [[tool.mypy.overrides]]
-module = ["rdkit.*", "moses.*", "guacamol.*", "fcd_torch.*", "umap.*", "pynndescent.*"]
+module = [
+    "rdkit.*",
+    "moses.*",
+    "guacamol.*",
+    "fcd_torch.*",
+    "umap.*",
+    "pynndescent.*",
+]
 ignore_missing_imports = true
 ignore_errors = true

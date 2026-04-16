@@ -116,7 +116,7 @@ def interface_to_run_ensemble(molecules, list_of_model_paths, models_folder_path
 
     final_all_predictions = np.delete(final_all_predictions, 0, 1)
     mean_predictions = np.apply_along_axis(mean_minus_variance, 1, final_all_predictions)
-    mean_predictions = np.round_(mean_predictions, decimals=2).tolist()
+    mean_predictions = np.round(mean_predictions, decimals=2).tolist()
 
     ids = list(dataset.ids)
 

@@ -33,11 +33,6 @@ except ImportError:
     warnings.warn(
         "SmilesPE not available. Install with 'pip install SmilesPE' to use tokenization_method='smilespe'")
 
-
-# Two-letter tokens that char_level can optionally keep as single tokens
-_MULTICHAR_ATOMS = re.compile(r'Br|Cl')
-
-
 class SMILESnotation(baseNotation):
     def __init__(self, listSMILES=None, tokenization_method: str = 'fixed_vocab',
                  smilespe_vocab_path: Optional[str] = None,

@@ -171,7 +171,7 @@ class SELFIESnotation(baseNotation):
                     results.append(self.tokenize(selfies_str))
                 else:
                     results.append(selfies_str)
-            except selfies.exceptions.EncoderError as e:
+            except selfies.exceptions.EncoderError:
                 # Skip molecules that violate SELFIES semantic constraints
                 skipped_count += 1
                 if skipped_count <= 10:  # Only print first 10 to avoid spam

@@ -40,7 +40,7 @@ class deepSMILESnotation(SMILESnotation):
     def _toSMILESsingle(self, molStr):
         try:
             return self.converter.decode(molStr)
-        except:
+        except Exception:
             return None
 
     def _fromSMILESsingle(self, SMILE):

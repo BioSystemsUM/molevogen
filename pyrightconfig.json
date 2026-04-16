@@ -1,0 +1,9 @@
+{
+  "include": ["src"],
+  "stubPath": "typings",
+  "exclude": [
+    "src/molevogen/molevo/predictiveModels",
+    "src/molevogen/molevo/predictiveModels/**",
+    "**/predictiveModels/**"
+  ]
+}

@@ -8,11 +8,14 @@ import random
 import tensorflow as tf
 tf.config.experimental.set_visible_devices([], 'GPU')
 import numpy as np
+
+
+from rdkit import RDLogger
+
+
 from molevogen.deepmolgen import smUtils
 from molevogen.molevo.utils.loadModels import get_config_from_json, get_config_from_yaml
 from molevogen.molevo.caseStudies import *
-
-from rdkit import RDLogger
 
 # Suppress RDKit warnings
 lg = RDLogger.logger()
@@ -47,6 +50,9 @@ if configPath.endswith(('.yaml', '.yml')):
     configs = get_config_from_yaml(configPath)
 else:
     configs = get_config_from_json(configPath)
+
+# Ensure configuration loaded successfully 
+assert configs is not None, f"Failed to load configuration from {configPath}"
 
 print(configPath)
 print(configs)

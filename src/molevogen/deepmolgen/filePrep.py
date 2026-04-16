@@ -30,7 +30,6 @@ def removeBadSmiles(listaSMILES, outFile="", key=lambda x: x):
     listaSMILES = set(listaSMILES)
     print("Removed", str(tamOrig-len(listaSMILES)), "duplicated SMILES")
 
-    tamNoDupl = len(listaSMILES)
     badSMILES = []
 
     canonSMILES = []
