@@ -82,25 +82,6 @@ molevogen/
 └── environment.yml         # Conda environment specification
 ```
 
-## 📊 Datasets
-
-The project includes support for:
-
-- **MOSES**: Molecular Sets (MOSES) benchmark
-- **PubChem**: Large-scale chemical database subsets
-- **Custom datasets**: DRD2, Tartarus, Sweeteners
-
-_Note: Datasets are not included in the repository. Download instructions coming soon._
-
-## 🧪 Examples
-
-Check the [`examples/`](examples/) directory for Jupyter notebooks demonstrating:
-
-- Training generative models
-- Molecular property prediction
-- Multi-objective optimization
-- Transfer learning workflows
-
 ## 🧬 Molecular Representations
 
 MolEvoGen supports multiple molecular string representations:
@@ -109,29 +90,6 @@ MolEvoGen supports multiple molecular string representations:
 - **SELFIES**: SELF-referencIng Embedded Strings (robust, guaranteed valid)
 - **DeepSMILES**: SMILES variant optimized for deep learning
 
-## 🛠️ Development
-
-### Running Tests
-
-```bash
-pytest tests/deepmolgen/
-pytest tests/molevo/
-```
-
-### Code Formatting
-
-```bash
-black src/
-isort src/
-pylint src/molevogen
-```
-
-## 📝 Configuration
-
-Model configurations are stored in [`configs/`](configs/):
-
-- `moses_configs/`: Pre-configured settings for MOSES benchmark
-- `tartarus_configs/`: Domain-specific configurations
 
 ## 🤝 Contributing
 
@@ -144,7 +102,7 @@ This is currently a private research project. For collaborators:
 
 ## 📄 License
 
-[To be determined]
+BSD 2-Clause License. See [LICENSE](LICENSE).
 
 ## 🙏 Acknowledgments
 
