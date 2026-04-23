@@ -49,6 +49,9 @@ class casePlogP(caseStudy):
 class casePlogP_Multi(casePlogP):
     def __init__(self, configs):
         super(casePlogP_Multi, self).__init__(configs)
-        self.objective = lambda configInsi: super(casePlogP_Multi, self).objective(
-            configInsi=configInsi, multiObjective=True)
+        self.objective = (
+            lambda configInsi, multiObjective=False: super(casePlogP_Multi, self).objective(
+                configInsi=configInsi, multiObjective=True
+            )
+        )
         self.name = "casePlogP_Multi"

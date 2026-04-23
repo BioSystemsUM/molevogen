@@ -1,9 +1,10 @@
-import sys
-import numpy as np
+from typing import Any, cast
 from rdkit import Chem
+from rdkit.Chem import Descriptors
 
-from ..tartarus.filter_ import process_molecule
 from .base import EvaluationFunction
+
+_Descriptors = cast(Any, Descriptors)
 
 
 class TartarusFilter(EvaluationFunction):
@@ -34,12 +35,6 @@ class TartarusFilter(EvaluationFunction):
         """
         try:
             from rdkit import Chem
-            from rdkit.Chem import Descriptors, QED
-            from rdkit.Chem.Crippen import MolLogP
-            from rdkit.Chem.Descriptors import ExactMolWt
-            from rdkit.Chem.Lipinski import NumHAcceptors, NumHDonors
-            import pandas as pd
-            import os
 
             mol = Chem.MolFromSmiles(smi)
             if mol is None:
@@ -51,39 +46,40 @@ class TartarusFilter(EvaluationFunction):
 
             # 1. Lipinski's Rule of Five (4 checks)
             try:
-                if MolLogP(mol) <= 5:
+                if _Descriptors.MolLogP(mol) <= 5:
                     score += 1.0
-                if NumHAcceptors(mol) <= 10:
+                if _Descriptors.NumHAcceptors(mol) <= 10:
                     score += 1.0
-                if NumHDonors(mol) <= 5:
+                if _Descriptors.NumHDonors(mol) <= 5:
                     score += 1.0
-                if 100 <= ExactMolWt(mol) <= 500:
+                if 100 <= _Descriptors.ExactMolWt(mol) <= 500:
                     score += 1.0
-            except:
+            except Exception:
                 pass
             #     pass
 
             # 4. Rotatable bonds check (<= 10)
             try:
-                if Descriptors.NumRotatableBonds(mol) <= 10:
+                if _Descriptors.NumRotatableBonds(mol) <= 10:
                     score += 1.0
-            except:
+            except Exception:
                 pass
 
             # 5. TPSA check (<= 140)
             try:
-                if Descriptors.TPSA(mol) <= 140:
+                if _Descriptors.TPSA(mol) <= 140:
                     score += 1.0
-            except:
+            except Exception:
                 pass
 
             # 6. No charged molecules and no radicals
             try:
                 import rdkit.Chem.rdmolops as rdcmo
                 import rdkit.Chem.Descriptors as rdcd
+
                 if rdcmo.GetFormalCharge(mol) == 0 and rdcd.NumRadicalElectrons(mol) == 0:
                     score += 1.0
-            except:
+            except Exception:
                 pass
 
             # Normalize score to 0-1 range
@@ -91,7 +87,7 @@ class TartarusFilter(EvaluationFunction):
 
             return normalized_score if self.maximize else (1.0 - normalized_score)
 
-        except Exception as e:
+        except Exception:
             return self.worst_fitness
 
     def _get_fitness_batch(self, listMols):
@@ -104,7 +100,7 @@ class TartarusFilter(EvaluationFunction):
                 try:
                     smi = Chem.MolToSmiles(mol)
                     listScore.append(self._get_fitness_single(smi))
-                except:
+                except Exception:
                     listScore.append(self.worst_fitness)
             else:
                 listScore.append(self.worst_fitness)
@@ -119,7 +115,7 @@ class MTBInhibitionPrediction(EvaluationFunction):
     Predicts antimicrobial activity against M. tuberculosis using a pre-trained model.
     The model predicts three tasks:
     - H37Rv inhibition: Activity against standard M. tuberculosis strain
-    - Resistance inhibition: Activity against drug-resistant strains  
+    - Resistance inhibition: Activity against drug-resistant strains
     - MDR inhibition: Activity against multi-drug resistant strains
 
     Args:
@@ -135,28 +131,26 @@ class MTBInhibitionPrediction(EvaluationFunction):
         worst_fitness (float): Score for invalid molecules (default: 0.0)
     """
 
-    def __init__(self, task='h37rv', deployment_dir=None, maximize=True, worst_fitness=0.0):
+    def __init__(self, task="h37rv", deployment_dir=None, maximize=True, worst_fitness=0.0):
         super(MTBInhibitionPrediction, self).__init__(
-            maximize=maximize, worst_fitness=worst_fitness)
+            maximize=maximize, worst_fitness=worst_fitness
+        )
 
         self.task = task.lower()
         self.deployment_dir = deployment_dir
 
         # Validate task parameter
-        valid_tasks = ['h37rv', 'resistant', 'mdr',
-                       'average', 'max', 'average_h37rv_resistant']
+        valid_tasks = ["h37rv", "resistant", "mdr", "average", "max", "average_h37rv_resistant"]
         if self.task not in valid_tasks:
-            raise ValueError(
-                f"Invalid task '{task}'. Must be one of: {valid_tasks}")
+            raise ValueError(f"Invalid task '{task}'. Must be one of: {valid_tasks}")
 
         # Initialize MTB predictor (lazy loading)
         self._predictor = None
         self._predictor_initialized = False
 
-        print(f"🦠 MTBInhibitionPrediction initialized")
+        print("🦠 MTBInhibitionPrediction initialized")
         print(f"   Task: {self.task}")
-        print(
-            f"   Deployment dir: {deployment_dir or 'REQUIRED - must be specified in config'}")
+        print(f"   Deployment dir: {deployment_dir or 'REQUIRED - must be specified in config'}")
 
     def _initialize_predictor(self):
         """Initialize MTB predictor (lazy loading to avoid import issues)"""
@@ -167,7 +161,6 @@ class MTBInhibitionPrediction(EvaluationFunction):
             # Add MTB deployment package to path
             import sys
             import os
-            import importlib
 
             # Use the deepgen copy of MTB deployment if sweetea deployment_dir is not working
             if self.deployment_dir and os.path.exists(self.deployment_dir):
@@ -181,8 +174,7 @@ class MTBInhibitionPrediction(EvaluationFunction):
             # Expand and validate path
             expanded_path = os.path.expanduser(mtb_path)
             if not os.path.exists(expanded_path):
-                raise FileNotFoundError(
-                    f"MTB deployment directory not found: {expanded_path}")
+                raise FileNotFoundError(f"MTB deployment directory not found: {expanded_path}")
 
             # Add to path if not already there
             if expanded_path not in sys.path:
@@ -191,15 +183,16 @@ class MTBInhibitionPrediction(EvaluationFunction):
             # Import and initialize predictor (no deployment_dir argument like deepgen)
             try:
                 import mtb_api  # type: ignore[import]
-                MTBPredictor = getattr(mtb_api, 'MTBPredictor', None)
+
+                MTBPredictor = getattr(mtb_api, "MTBPredictor", None)
                 if MTBPredictor is None:
-                    raise AttributeError(
-                        "MTBPredictor not found in mtb_api module")
+                    raise AttributeError("MTBPredictor not found in mtb_api module")
                 self._predictor = MTBPredictor()
             except ImportError as ie:
                 raise ImportError(
                     f"Could not import mtb_api from {expanded_path}. "
-                    f"Ensure mtb_api module exists in the deployment directory: {ie}") from ie
+                    f"Ensure mtb_api module exists in the deployment directory: {ie}"
+                ) from ie
 
             print(f"✅ MTB predictor loaded from: {expanded_path}")
 
@@ -211,24 +204,28 @@ class MTBInhibitionPrediction(EvaluationFunction):
 
     def _extract_task_score(self, predictions_dict):
         """Extract score for specified task from MTB predictions"""
-        if self.task == 'h37rv':
-            return predictions_dict['h37rv']
-        elif self.task == 'resistant':
-            return predictions_dict['resistant']
-        elif self.task == 'mdr':
-            return predictions_dict['mdr']
-        elif self.task == 'average':
+        if self.task == "h37rv":
+            return predictions_dict["h37rv"]
+        elif self.task == "resistant":
+            return predictions_dict["resistant"]
+        elif self.task == "mdr":
+            return predictions_dict["mdr"]
+        elif self.task == "average":
             # Average of all three tasks
-            return (predictions_dict['h37rv'] + predictions_dict['resistant'] + predictions_dict['mdr']) / 3.0
-        elif self.task == 'max':
+            return (
+                predictions_dict["h37rv"] + predictions_dict["resistant"] + predictions_dict["mdr"]
+            ) / 3.0
+        elif self.task == "max":
             # Maximum of all three tasks
-            return max(predictions_dict['h37rv'], predictions_dict['resistant'], predictions_dict['mdr'])
-        elif self.task == 'average_h37rv_resistant':
+            return max(
+                predictions_dict["h37rv"], predictions_dict["resistant"], predictions_dict["mdr"]
+            )
+        elif self.task == "average_h37rv_resistant":
             # Average of only H37Rv and Resistant (excludes MDR)
-            return (predictions_dict['h37rv'] + predictions_dict['resistant']) / 2.0
+            return (predictions_dict["h37rv"] + predictions_dict["resistant"]) / 2.0
         else:
             # Should not happen due to validation in __init__
-            return predictions_dict['h37rv']
+            return predictions_dict["h37rv"]
 
     def _get_fitness_single(self, candidate):
         """
@@ -332,9 +329,9 @@ class MTBInhibitionPrediction(EvaluationFunction):
             # Extract task-specific scores
             for idx, valid_idx in enumerate(valid_indices):
                 predictions = {
-                    'h37rv': batch_predictions['h37rv'][idx],
-                    'resistant': batch_predictions['resistant'][idx],
-                    'mdr': batch_predictions['mdr'][idx]
+                    "h37rv": batch_predictions["h37rv"][idx],
+                    "resistant": batch_predictions["resistant"][idx],
+                    "mdr": batch_predictions["mdr"][idx],
                 }
 
                 score = self._extract_task_score(predictions)
@@ -347,4 +344,4 @@ class MTBInhibitionPrediction(EvaluationFunction):
         return results
 
     def method_str(self):
-        return f"MTB_Antimicrobial"
+        return "MTB_Antimicrobial"

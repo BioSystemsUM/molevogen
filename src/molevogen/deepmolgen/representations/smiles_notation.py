@@ -26,17 +26,24 @@ SMILES_TOKEN_REGEX = re.compile(
 # Try to import smilespe, but make it optional
 try:
     from SmilesPE.pretokenizer import atomwise_tokenizer
+
     SMILESPE_AVAILABLE = True
 except ImportError:
     SMILESPE_AVAILABLE = False
     atomwise_tokenizer = None
     warnings.warn(
-        "SmilesPE not available. Install with 'pip install SmilesPE' to use tokenization_method='smilespe'")
+        "SmilesPE not available. Install with 'pip install SmilesPE' to use tokenization_method='smilespe'"
+    )
+
 
 class SMILESnotation(baseNotation):
-    def __init__(self, listSMILES=None, tokenization_method: str = 'fixed_vocab',
-                 smilespe_vocab_path: Optional[str] = None,
-                 merge_halogens: bool = False):
+    def __init__(
+        self,
+        listSMILES=None,
+        tokenization_method: str = "fixed_vocab",
+        smilespe_vocab_path: Optional[str] = None,
+        merge_halogens: bool = False,
+    ):
         """
         Initialize SMILES notation with flexible tokenization.
 
@@ -63,79 +70,110 @@ class SMILESnotation(baseNotation):
         self.merge_halogens = merge_halogens
 
         # Backward compatibility: if listSMILES provided but no method specified, use char_level
-        if listSMILES is not None and tokenization_method == 'fixed_vocab':
-            print(
-                'Warning: listSMILES provided with fixed_vocab method. Switching to char_level.')
-            self.tokenization_method = 'char_level'
+        if listSMILES is not None and tokenization_method == "fixed_vocab":
+            print("Warning: listSMILES provided with fixed_vocab method. Switching to char_level.")
+            self.tokenization_method = "char_level"
 
         # Initialize based on tokenization method
-        if self.tokenization_method == 'fixed_vocab':
+        if self.tokenization_method == "fixed_vocab":
             self._init_fixed_vocab()
-        elif self.tokenization_method == 'char_level':
+        elif self.tokenization_method == "char_level":
             if listSMILES is None:
-                raise ValueError(
-                    "listSMILES required for tokenization_method='char_level'")
+                raise ValueError("listSMILES required for tokenization_method='char_level'")
             self._init_char_level(listSMILES)
-        elif self.tokenization_method == 'atomwise':
+        elif self.tokenization_method == "atomwise":
             if listSMILES is None:
-                raise ValueError(
-                    "listSMILES required for tokenization_method='atomwise'")
+                raise ValueError("listSMILES required for tokenization_method='atomwise'")
             self._init_atomwise(listSMILES)
-        elif self.tokenization_method == 'smilespe':
+        elif self.tokenization_method == "smilespe":
             if not SMILESPE_AVAILABLE:
-                raise ImportError(
-                    "smilespe not available. Install with 'pip install smilespe'")
+                raise ImportError("smilespe not available. Install with 'pip install smilespe'")
             if listSMILES is None:
-                raise ValueError(
-                    "listSMILES required for tokenization_method='smilespe'")
+                raise ValueError("listSMILES required for tokenization_method='smilespe'")
             self._init_smilespe(listSMILES)
         else:
             raise ValueError(
                 f"Unknown tokenization_method: {tokenization_method}. "
-                f"Use 'fixed_vocab', 'char_level', 'atomwise', or 'smilespe'")
+                f"Use 'fixed_vocab', 'char_level', 'atomwise', or 'smilespe'"
+            )
 
         # Add special tokens (same for all methods)
-        self.charToInt['G'] = len(self.charToInt)
-        self.charToInt['E'] = len(self.charToInt)
-        self.charToInt['A'] = len(self.charToInt)
+        self.charToInt["G"] = len(self.charToInt)
+        self.charToInt["E"] = len(self.charToInt)
+        self.charToInt["A"] = len(self.charToInt)
 
         # For char_level, use single-char special token for unk to avoid tokenization issues
-        if self.tokenization_method == 'char_level':
+        if self.tokenization_method == "char_level":
             # Single char unknown token
-            self.charToInt['?'] = len(self.charToInt)
-            unk_token = '?'
+            self.charToInt["?"] = len(self.charToInt)
+            unk_token = "?"
         else:
             # Multi-char unknown token for other methods
-            self.charToInt['unk'] = len(self.charToInt)
-            unk_token = 'unk'
+            self.charToInt["unk"] = len(self.charToInt)
+            unk_token = "unk"
 
+        print(f"Final vocabulary size with special tokens: {len(self.charToInt)}")
         print(
-            f'Final vocabulary size with special tokens: {len(self.charToInt)}')
-        print(
-            f'Special tokens - G: {self.charToInt["G"]}, E: {self.charToInt["E"]}, A: {self.charToInt["A"]}, unk: {self.charToInt.get(unk_token)}')
+            f"Special tokens - G: {self.charToInt['G']}, E: {self.charToInt['E']}, A: {self.charToInt['A']}, unk: {self.charToInt.get(unk_token)}"
+        )
 
-        self.startToken, self.startInt = 'G', self.charToInt['G']
-        self.endToken, self.endInt = 'E', self.charToInt['E']
-        self.padToken, self.padInt = 'A', self.charToInt['A']
+        self.startToken, self.startInt = "G", self.charToInt["G"]
+        self.endToken, self.endInt = "E", self.charToInt["E"]
+        self.padToken, self.padInt = "A", self.charToInt["A"]
         self.unkToken = unk_token
 
         # Simple mapping without special tokens (for some operations)
         self.charToIntSimple = copy.copy(self.charToInt)
-        del self.charToIntSimple['G']
-        del self.charToIntSimple['E']
-        del self.charToIntSimple['A']
+        del self.charToIntSimple["G"]
+        del self.charToIntSimple["E"]
+        del self.charToIntSimple["A"]
 
     def _init_fixed_vocab(self):
         """Initialize with predefined fixed vocabulary (backward compatible)."""
         self.tokenizerFlag = False
         self.charToInt = {
-            '#': 0, '(': 1, ')': 2, '+': 3, '-': 4, '=': 5, '[': 6, ']': 7,
-            '0': 8, '1': 9, '2': 10, '3': 11, '4': 12, '5': 13, '6': 14, '7': 15, '8': 16, '9': 17,
-            'B': 18, 'C': 19, 'F': 20, 'H': 21, 'I': 22, 'N': 23, 'O': 24, 'P': 25, 'S': 26, 'Br': 27, 'Cl': 28,
-            'b': 29, 'c': 30, 'i': 31, 'n': 32, 'o': 33, 'p': 34, 's': 35, '/': 36, '\\': 37, '@': 38,
-            'g': 39
+            "#": 0,
+            "(": 1,
+            ")": 2,
+            "+": 3,
+            "-": 4,
+            "=": 5,
+            "[": 6,
+            "]": 7,
+            "0": 8,
+            "1": 9,
+            "2": 10,
+            "3": 11,
+            "4": 12,
+            "5": 13,
+            "6": 14,
+            "7": 15,
+            "8": 16,
+            "9": 17,
+            "B": 18,
+            "C": 19,
+            "F": 20,
+            "H": 21,
+            "I": 22,
+            "N": 23,
+            "O": 24,
+            "P": 25,
+            "S": 26,
+            "Br": 27,
+            "Cl": 28,
+            "b": 29,
+            "c": 30,
+            "i": 31,
+            "n": 32,
+            "o": 33,
+            "p": 34,
+            "s": 35,
+            "/": 36,
+            "\\": 37,
+            "@": 38,
+            "g": 39,
         }
-        print('Using fixed vocabulary with size:', len(self.charToInt))
+        print("Using fixed vocabulary with size:", len(self.charToInt))
 
     def _init_char_level(self, listSMILES: List[str]):
         """Build vocabulary from training data with character-level tokens.
@@ -144,8 +182,8 @@ class SMILESnotation(baseNotation):
         otherwise every character is its own token.
         """
         merge = self.merge_halogens
-        label = 'character-level (merge_halogens)' if merge else 'TRUE character-level'
-        print(f'Building {label} vocabulary from training set...')
+        label = "character-level (merge_halogens)" if merge else "TRUE character-level"
+        print(f"Building {label} vocabulary from training set...")
         self.tokenizerFlag = True
 
         unique_tokens: set = set()
@@ -157,55 +195,58 @@ class SMILESnotation(baseNotation):
 
         self.charToInt = {tok: idx for idx, tok in enumerate(sorted(unique_tokens))}
 
-        print(f'{label} vocabulary created with size: {len(self.charToInt)} (before special tokens)')
-        print('Vocabulary:', self.charToInt)
+        print(
+            f"{label} vocabulary created with size: {len(self.charToInt)} (before special tokens)"
+        )
+        print("Vocabulary:", self.charToInt)
 
     def _init_atomwise(self, listSMILES: List[str]):
         """Build vocabulary from training data using atomwise tokenization."""
-        print('Building atomwise vocabulary from training set...')
+        print("Building atomwise vocabulary from training set...")
         self.tokenizerFlag = True
         unique_tokens: set = set()
         for smi in listSMILES:
             tokens = SMILES_TOKEN_REGEX.findall(smi)
             unique_tokens.update(tokens)
         self.charToInt = {tok: idx for idx, tok in enumerate(sorted(unique_tokens))}
-        print(f'Atomwise vocabulary created with size: {len(self.charToInt)} (before special tokens)')
+        print(
+            f"Atomwise vocabulary created with size: {len(self.charToInt)} (before special tokens)"
+        )
 
     def _init_smilespe(self, listSMILES: List[str]):
         """Initialize SMILES Pair Encoding tokenizer."""
-        print('Building SMILES-PE vocabulary from training set...')
+        print("Building SMILES-PE vocabulary from training set...")
         self.tokenizerFlag = True
         # Tokenize all SMILES using SmilesPE's atomwise tokenizer
         self.tokenizedSMILES = self.tokenizeSMILES(listSMILES)
         self.charToInt = self.createCharToInt(self.tokenizedSMILES)
-        print(f'SMILES-PE vocabulary created with size: {len(self.charToInt)}')
-        print('Vocabulary:', self.charToInt)
+        print(f"SMILES-PE vocabulary created with size: {len(self.charToInt)}")
+        print("Vocabulary:", self.charToInt)
 
     # Legacy property for backward compatibility
     @property
     def tokenizerFlag(self):
         """Backward compatibility: True if using char_level or smilespe."""
-        return self.tokenization_method in ['char_level', 'atomwise', 'smilespe']
+        return self.tokenization_method in ["char_level", "atomwise", "smilespe"]
 
     @tokenizerFlag.setter
     def tokenizerFlag(self, value: bool) -> None:
         """Backward compatibility setter — updates tokenization_method to match."""
         if not value:
-            self.tokenization_method = 'char_level_simple'
+            self.tokenization_method = "char_level_simple"
         # if True, tokenization_method is already 'char_level' or 'smilespe'
 
     def tokenizeSMILES(self, listSMILES):
         """
-        Tokenize the SMILES strings in the training set
+                Tokenize the SMILES strings in the training set
 
-        Parameters
-        ---------results = smUtils.loadObj(os.getcwd()+"/curResults.pkl")
--
-        listSMILEStrain : list of SMILES strings
+                Parameters
+                ---------
+                listSMILES : list of SMILES strings
 
-        Returns
-        -------
-        tokenizedSMILES : list of tokenized SMILES strings
+                Returns
+                -------
+                tokenizedSMILES : list of tokenized SMILES strings
         """
         return [self.tokenize(smiles) for smiles in listSMILES]
 
@@ -224,25 +265,27 @@ class SMILESnotation(baseNotation):
         For 'smilespe':
         - Uses SMILES Pair Encoding (BPE) tokenizer.
         """
-        if self.tokenization_method == 'smilespe':
+        if self.tokenization_method == "smilespe":
             # Use SmilesPE's atomwise tokenizer
+            assert atomwise_tokenizer is not None
             return atomwise_tokenizer(smiles)
 
-        if self.tokenization_method == 'atomwise':
+        if self.tokenization_method == "atomwise":
             tokens = SMILES_TOKEN_REGEX.findall(smiles)
-            if ''.join(tokens) != smiles:
+            if "".join(tokens) != smiles:
                 warnings.warn(
-                    f"SMILES not fully tokenized (atomwise): {smiles} → {''.join(tokens)}")
+                    f"SMILES not fully tokenized (atomwise): {smiles} → {''.join(tokens)}"
+                )
             return tokens
 
-        if self.tokenization_method == 'char_level':
+        if self.tokenization_method == "char_level":
             if self.merge_halogens:
                 return self._char_level_tokenize(smiles)
             return list(smiles)
 
         # Atomwise tokenization for 'fixed_vocab'
         # Regex to capture '[...]' groups as one token
-        regex = r'(\[[^\[\]]+\])'
+        regex = r"(\[[^\[\]]+\])"
 
         # Split string, preserving bracket groups
         char_list = re.split(regex, smiles)
@@ -251,14 +294,14 @@ class SMILESnotation(baseNotation):
         for fragment in char_list:
             if not fragment:  # Skip empty strings
                 continue
-            if fragment.startswith('[') and fragment.endswith(']'):
+            if fragment.startswith("[") and fragment.endswith("]"):
                 tokenized.append(fragment)  # Entire bracket group as one token
             else:
                 # In non-bracket fragments, preserve common two-letter tokens like Br and Cl
                 i = 0
                 while i < len(fragment):
                     # Check for two-letter tokens first (Br, Cl)
-                    two = fragment[i:i+2]
+                    two = fragment[i : i + 2]
                     if two in ("Br", "Cl", "@@"):
                         tokenized.append(two)
                         i += 2
@@ -275,8 +318,8 @@ class SMILESnotation(baseNotation):
         tokens: list = []
         i = 0
         while i < len(smiles):
-            two = smiles[i:i + 2]
-            if two in ('Br', 'Cl'):
+            two = smiles[i : i + 2]
+            if two in ("Br", "Cl"):
                 tokens.append(two)
                 i += 2
             else:
@@ -286,10 +329,10 @@ class SMILESnotation(baseNotation):
 
     def replace_halogen(self, string):
         """Regex to replace Br and Cl with single letters"""
-        br = re.compile('Br')
-        cl = re.compile('Cl')
-        string = br.sub('R', string)
-        string = cl.sub('L', string)
+        br = re.compile("Br")
+        cl = re.compile("Cl")
+        string = br.sub("R", string)
+        string = cl.sub("L", string)
 
         return string
 
@@ -299,7 +342,7 @@ class SMILESnotation(baseNotation):
 
         Parameters
         ----------
-        listSMILEStrain : list of SMILES strings
+        listTokenizedSMILES : list of tokenized SMILES strings
 
         Returns
         -------
@@ -320,7 +363,7 @@ class SMILESnotation(baseNotation):
         Convert list of strings to one-hot encoding.
         Routes to appropriate method based on tokenization_method.
         """
-        if self.tokenization_method in ['char_level', 'atomwise', 'smilespe']:
+        if self.tokenization_method in ["char_level", "atomwise", "smilespe"]:
             return self.toOneHotTokenizer(listStr)
 
         # Fixed vocabulary: original character-level encoding
@@ -330,8 +373,7 @@ class SMILESnotation(baseNotation):
             if len(molStr) > largestMolStr:
                 largestMolStr = len(molStr)
 
-        X = np.zeros((len(listStr), largestMolStr,
-                      self.charSetLength), dtype=np.float32)
+        X = np.zeros((len(listStr), largestMolStr, self.charSetLength), dtype=np.float32)
         for i, smile in enumerate(listStr):
             j = 0
             k = 0
@@ -340,8 +382,8 @@ class SMILESnotation(baseNotation):
                 if j >= len(smile):
                     X[i, k, self.padInt] = 1
 
-                elif smile[j:j+2] in self.charToInt:
-                    X[i, k, self.charToInt[smile[j:j+2]]] = 1
+                elif smile[j : j + 2] in self.charToInt:
+                    X[i, k, self.charToInt[smile[j : j + 2]]] = 1
                     j += 1
 
                 elif smile[j] in self.charToInt:
@@ -369,8 +411,7 @@ class SMILESnotation(baseNotation):
             if len(molStr) > largestMolStr:
                 largestMolStr = len(molStr)
 
-        X = np.zeros((len(tokenizedSMILES), largestMolStr,
-                      self.charSetLength), dtype=np.float32)
+        X = np.zeros((len(tokenizedSMILES), largestMolStr, self.charSetLength), dtype=np.float32)
 
         for i, tokenized_smile in enumerate(tokenizedSMILES):
             j = 0
@@ -387,10 +428,12 @@ class SMILESnotation(baseNotation):
                     if unk_index is not None:
                         X[i, k, unk_index] = 1
                         warnings.warn(
-                            f"SMILES contains unsupported token '{tokenized_smile[j]}' at: ({i}:{j}) - mapping to '{self.unkToken}' token")
+                            f"SMILES contains unsupported token '{tokenized_smile[j]}' at: ({i}:{j}) - mapping to '{self.unkToken}' token"
+                        )
                     else:
                         raise ValueError(
-                            f"Unknown token '{tokenized_smile[j]}' at ({i}:{j}) and no '{self.unkToken}' present in vocabulary")
+                            f"Unknown token '{tokenized_smile[j]}' at ({i}:{j}) and no '{self.unkToken}' present in vocabulary"
+                        )
                 j += 1
                 k += 1
         return X
@@ -400,7 +443,7 @@ class SMILESnotation(baseNotation):
         Convert list of Strings to list of Integers.
         Handles both tokenized and non-tokenized input.
         """
-        if self.tokenization_method in ['char_level', 'atomwise', 'smilespe']:
+        if self.tokenization_method in ["char_level", "atomwise", "smilespe"]:
             listIntVect = []
             for i, tokenized_smile in enumerate(listStr):
                 # If not tokenized yet, tokenize it
@@ -417,10 +460,10 @@ class SMILESnotation(baseNotation):
                         unk_index = self.charToInt.get(self.unkToken)
                         if unk_index is None:
                             raise ValueError(
-                                f"Unknown token '{atom}' and no '{self.unkToken}' present in vocabulary") from e
+                                f"Unknown token '{atom}' and no '{self.unkToken}' present in vocabulary"
+                            ) from e
                         index = unk_index
-                        warnings.warn(
-                            f"Unknown token '{atom}' mapped to '{self.unkToken}'")
+                        warnings.warn(f"Unknown token '{atom}' mapped to '{self.unkToken}'")
                     intVect.append(index)
                 listIntVect.append(intVect)
         else:
@@ -430,8 +473,8 @@ class SMILESnotation(baseNotation):
                 j = 0
                 while j < len(listStr[i]):
                     # add Br / Cl / @@ / \\
-                    if smile[j:j+2] in self.charToInt:
-                        listIntVect[i].append(self.charToInt[smile[j:j+2]])
+                    if smile[j : j + 2] in self.charToInt:
+                        listIntVect[i].append(self.charToInt[smile[j : j + 2]])
                         j += 1
                     elif smile[j] in self.charToInt:
                         listIntVect[i].append(self.charToInt[smile[j]])
@@ -440,18 +483,20 @@ class SMILESnotation(baseNotation):
                         if unk_index is None:
                             raise KeyError(
                                 str(
-                                    f"SMILES contains unsupported char '{smile[j]}' at: ({i}:{j}). Consider using smUtils.SMILESdictCheck() for input pre-processing.")
+                                    f"SMILES contains unsupported char '{smile[j]}' at: ({i}:{j}). Consider using smUtils.SMILESdictCheck() for input pre-processing."
+                                )
                             )
                         listIntVect[i].append(unk_index)
                         warnings.warn(
-                            f"SMILES char '{smile[j]}' at ({i}:{j}) not in vocabulary, mapped to '{self.unkToken}'.")
+                            f"SMILES char '{smile[j]}' at ({i}:{j}) not in vocabulary, mapped to '{self.unkToken}'."
+                        )
                     j += 1
 
         return listIntVect
 
     def _toSMILESsingle(self, notation):
         """SMILES is already SMILES; return as-is."""
-        return notation if isinstance(notation, str) else ''.join(notation)
+        return notation if isinstance(notation, str) else "".join(notation)
 
     def _fromSMILESsingle(self, SMILES):
         """For fixed_vocab, notation == SMILES; return as-is."""
@@ -461,7 +506,7 @@ class SMILESnotation(baseNotation):
         if not listStr:  # Handle empty list
             return []
         if isinstance(listStr[0], list):
-            return [''.join(tokens) for tokens in listStr]
+            return ["".join(tokens) for tokens in listStr]
         return listStr
 
     def fromSMILES(self, listSMILES):
@@ -470,8 +515,7 @@ class SMILESnotation(baseNotation):
         For fixed_vocab: returns strings as-is
         For char_level and smilespe: returns tokenized lists
         """
-        if self.tokenization_method in ['char_level', 'atomwise', 'smilespe']:
-            listSMILESTokenized = [self.tokenize(
-                smile) for smile in listSMILES]
+        if self.tokenization_method in ["char_level", "atomwise", "smilespe"]:
+            listSMILESTokenized = [self.tokenize(smile) for smile in listSMILES]
             return listSMILESTokenized
         return listSMILES

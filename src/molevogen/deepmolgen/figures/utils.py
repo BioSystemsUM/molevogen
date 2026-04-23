@@ -1,6 +1,6 @@
 from PIL import Image
 from io import BytesIO
-from rdkit.Chem import AllChem
+from rdkit.Chem import rdDepictor
 from rdkit.Chem.Draw import rdMolDraw2D
 
 from molevogen.deepmolgen.representations import smUtils
@@ -20,10 +20,6 @@ def file2mols(path, number=100):
 
 def DrawMolsZoomed(mols, molsPerRow=3, subImgSize=(200, 200)):
 
-    from rdkit import Chem
-    from rdkit.Chem import Draw
-    from rdkit.Chem.Draw import IPythonConsole
-
     nRows = len(mols) // molsPerRow
     if len(mols) % molsPerRow:
         nRows += 1
@@ -31,7 +27,7 @@ def DrawMolsZoomed(mols, molsPerRow=3, subImgSize=(200, 200)):
     full_image = Image.new('RGBA', fullSize)
     for ii, mol in enumerate(mols):
         if mol.GetNumConformers() == 0:
-            AllChem.Compute2DCoords(mol)
+            rdDepictor.Compute2DCoords(mol)
         column = ii % molsPerRow
         row = ii // molsPerRow
         offset = (column*subImgSize[0], row * subImgSize[1])

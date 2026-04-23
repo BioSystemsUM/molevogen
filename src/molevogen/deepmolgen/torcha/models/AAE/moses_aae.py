@@ -2,18 +2,11 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-import torch.utils.data.dataloader
-
-from torch.utils.data import *
-
 from rdkit import rdBase
-rdBase.DisableLog('rdApp.error')
-
-
-
-
 
 from .torch_aae import torchAAE
+
+rdBase.DisableLog('rdApp.error')
 
 class mosesAAE(torchAAE):
     def __init__(self, **kwargs):
@@ -104,7 +97,8 @@ class mosesAAE(torchAAE):
         return torch.from_numpy(self.notation.toIntVector(listStrings)).long()
 
     def targetPrep(self, listStrings):
-        if hasattr(self.notation, 'tokenizerFlag') and self.notation.tokenizerFlag:
+        tokenizerFlag = getattr(self.notation, 'tokenizerFlag', False)
+        if tokenizerFlag:
             # For tokenized notations, listStrings now contains lists of tokens
             y = torch.from_numpy(self.notation.toOneHot(
                 [mol + [self.notation.padToken] for mol in listStrings]))

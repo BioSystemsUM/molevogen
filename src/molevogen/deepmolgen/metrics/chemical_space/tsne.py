@@ -5,8 +5,7 @@ import time
 from typing import Any, List, Optional, Tuple
 
 import numpy as np
-from rdkit import Chem
-from rdkit.Chem import AllChem, rdFingerprintGenerator
+from rdkit.Chem import rdFingerprintGenerator
 
 from ..base import baseMetric
 from ..utils import cleanGeneratedMol, compute_morgan_fps_np
@@ -34,7 +33,7 @@ class chemicalSpaceTSNE(baseMetric):
         perplexity: int = 30,
         random_state: int = 42,
         max_samples_training: int = 10000,
-        **kwargs
+        **kwargs,
     ):
         super(chemicalSpaceTSNE, self).__init__(epochTrigger, **kwargs)
         self.sampleQuantity = sampleQuantity
@@ -45,17 +44,26 @@ class chemicalSpaceTSNE(baseMetric):
         self.random_state = random_state
         self.max_samples_training = max_samples_training
         self._morgan_gen = rdFingerprintGenerator.GetMorganGenerator(
-            radius=self.fp_radius, fpSize=self.fp_bits)
+            radius=self.fp_radius, fpSize=self.fp_bits
+        )
         # Cached openTSNE embedding object (has .transform())
         self._cached_embedding = None  # openTSNE.TSNEEmbedding
         self._cached_train_tsne: Optional[np.ndarray] = None
         self._cached_perplexity: Optional[int] = None
 
-    def _compute_fingerprints_np(self, smiles_list: List[str]) -> Tuple[Optional[np.ndarray], List[int]]:
+    def _compute_fingerprints_np(
+        self, smiles_list: List[str]
+    ) -> Tuple[Optional[np.ndarray], List[int]]:
         """Return (X_float32, kept_idx). Delegates to shared utility."""
         return compute_morgan_fps_np(smiles_list, self._morgan_gen, dtype=np.float32)
 
-    def eval(self, currentEpoch: int, model: "Any", listMolecules: Optional[List[Any]] = None, isFinalEpoch: bool = False):
+    def eval(
+        self,
+        currentEpoch: int,
+        model: "Any",
+        listMolecules: Optional[List[Any]] = None,
+        isFinalEpoch: bool = False,
+    ):
         if listMolecules is None:
             listMolecules = []
         if self.finalOnly and not isFinalEpoch:
@@ -72,20 +80,23 @@ class chemicalSpaceTSNE(baseMetric):
         # --- Generate molecules for this epoch ---
         print(f"\t\t\t[t-SNE] Generating {self.sampleQuantity} molecules...")
         generatedMOLS = model.generateMols(self.sampleQuantity, outFile=None)
-        cleanedMOLS = [cleanGeneratedMol(m, model.notation)
-                       for m in generatedMOLS]
+        cleanedMOLS = [cleanGeneratedMol(m, model.notation) for m in generatedMOLS]
         genSMILES = model.notation.toSMILES(cleanedMOLS)
 
         t0 = time.perf_counter()
         X_gen, _gen_keep_idx = self._compute_fingerprints_np(genSMILES)
         if X_gen is None or X_gen.shape[0] < 10:
             return {"error": "Insufficient generated molecules for t-SNE analysis"}
+        # Narrow type for analyzers: X_gen must be an ndarray here
+        assert X_gen is not None
 
         # --- Build or reuse the fixed training embedding ---
         if self._cached_embedding is None:
-            print(f"\t\t\t[t-SNE] Epoch {currentEpoch}: Building fixed training embedding (openTSNE)")
+            print(
+                f"\t\t\t[t-SNE] Epoch {currentEpoch}: Building fixed training embedding (openTSNE)"
+            )
 
-            if hasattr(model, 'listMOLStrain') and model.listMOLStrain is not None:
+            if hasattr(model, "listMOLStrain") and model.listMOLStrain is not None:
                 training_mols = model.listMOLStrain
                 print(f"\t\t\t[t-SNE] Training molecules: {len(training_mols)}")
             else:
@@ -97,9 +108,12 @@ class chemicalSpaceTSNE(baseMetric):
             if len(trainSMILES) > self.max_samples_training:
                 rng = np.random.RandomState(self.random_state)
                 selected_indices = rng.choice(
-                    len(trainSMILES), size=self.max_samples_training, replace=False)
+                    len(trainSMILES), size=self.max_samples_training, replace=False
+                )
                 trainSMILES = [trainSMILES[i] for i in selected_indices]
-                print(f"\t\t\t[t-SNE] Sampled {self.max_samples_training} from {len(training_mols)} training molecules")
+                print(
+                    f"\t\t\t[t-SNE] Sampled {self.max_samples_training} from {len(training_mols)} training molecules"
+                )
 
             X_train, _train_keep_idx = self._compute_fingerprints_np(trainSMILES)
             if X_train is None or X_train.shape[0] < 10:
@@ -109,22 +123,25 @@ class chemicalSpaceTSNE(baseMetric):
             if actual_perplexity < 5:
                 actual_perplexity = 5
 
-            print(f"\t\t\t[t-SNE] Fitting openTSNE on {X_train.shape[0]} training molecules (perplexity={actual_perplexity})...")
+            print(
+                f"\t\t\t[t-SNE] Fitting openTSNE on {X_train.shape[0]} training molecules (perplexity={actual_perplexity})..."
+            )
 
             t1 = time.perf_counter()
             try:
                 from openTSNE import TSNE as openTSNE_TSNE
+
                 tsne = openTSNE_TSNE(
                     n_components=2,
                     perplexity=actual_perplexity,
                     random_state=self.random_state,
                     n_iter=1000,
                     n_jobs=-1,
-                    verbose=False
+                    verbose=False,
                 )
                 embedding = tsne.fit(X_train)
                 X_train_tsne = np.array(embedding)
-                print(f"\t\t\t[t-SNE] Training embedding built in {time.perf_counter()-t1:.1f}s")
+                print(f"\t\t\t[t-SNE] Training embedding built in {time.perf_counter() - t1:.1f}s")
             except Exception as e:
                 print(f"\t\t\t[t-SNE] Failed: {e}")
                 return {"error": f"t-SNE computation failed: {e}"}
@@ -134,20 +151,29 @@ class chemicalSpaceTSNE(baseMetric):
             self._cached_train_tsne = X_train_tsne
             self._cached_perplexity = actual_perplexity
         else:
-            print(f"\t\t\t[t-SNE] Epoch {currentEpoch}: Reusing cached training embedding "
-                  f"({self._cached_train_tsne.shape[0]} training points)")
+            assert self._cached_train_tsne is not None
+            assert self._cached_perplexity is not None
+            print(
+                f"\t\t\t[t-SNE] Epoch {currentEpoch}: Reusing cached training embedding "
+                f"({self._cached_train_tsne.shape[0]} training points)"
+            )
             X_train_tsne = self._cached_train_tsne
             actual_perplexity = self._cached_perplexity
 
         # --- Project generated molecules via openTSNE transform ---
-        print(f"\t\t\t[t-SNE] Projecting {X_gen.shape[0]} generated molecules via openTSNE transform...")
+        # X_gen asserted non-None above
+        print(
+            f"\t\t\t[t-SNE] Projecting {X_gen.shape[0]} generated molecules via openTSNE transform..."
+        )
         t2 = time.perf_counter()
         X_gen_tsne = np.array(self._cached_embedding.transform(X_gen))
-        print(f"\t\t\t[t-SNE] Projection done in {time.perf_counter()-t2:.1f}s "
-              f"(FPs: {time.perf_counter()-t0:.1f}s total)")
+        print(
+            f"\t\t\t[t-SNE] Projection done in {time.perf_counter() - t2:.1f}s "
+            f"(FPs: {time.perf_counter() - t0:.1f}s total)"
+        )
 
         # --- Plot & compute overlap ---
-        results_dir = model.config.get('resultsDir', '.')
+        results_dir = model.config.get("resultsDir", ".")
         os.makedirs(results_dir, exist_ok=True)
         plot_path = os.path.join(results_dir, f"tsne_epoch_{currentEpoch}.png")
 
@@ -160,17 +186,20 @@ class chemicalSpaceTSNE(baseMetric):
 
         print(f"\t\t\t[t-SNE] Saving plot → {plot_path}")
         plot_tsne_scatter(
-            X_train_tsne, X_gen_tsne, plot_path, currentEpoch,
+            X_train_tsne,
+            X_gen_tsne,
+            plot_path,
+            currentEpoch,
             training_label="Training (MTB < 10μM)",
             gen_label="Generated",
-            stats_text=stats_text
+            stats_text=stats_text,
         )
 
         from scipy.spatial.distance import cdist
+
         if len(X_gen_tsne) > 0 and len(X_train_tsne) > 0:
             min_distances = cdist(X_gen_tsne, X_train_tsne).min(axis=1)
-            overlap_2d = float((min_distances < 1.0).sum()) / \
-                len(min_distances) * 100.0
+            overlap_2d = float((min_distances < 1.0).sum()) / len(min_distances) * 100.0
         else:
             overlap_2d = 0.0
 
@@ -181,11 +210,10 @@ class chemicalSpaceTSNE(baseMetric):
             "total_molecules": int(X_train_tsne.shape[0] + X_gen.shape[0]),
             "perplexity_used": int(actual_perplexity),
             "overlap_2d_percentage": float(overlap_2d),
-            "epoch": int(currentEpoch)
+            "epoch": int(currentEpoch),
         }
 
-        print(
-            f"\t\t\t[t-SNE] Analysis complete - 2D overlap: {overlap_2d:.1f}%")
+        print(f"\t\t\t[t-SNE] Analysis complete - 2D overlap: {overlap_2d:.1f}%")
         return result
 
     def name(self):

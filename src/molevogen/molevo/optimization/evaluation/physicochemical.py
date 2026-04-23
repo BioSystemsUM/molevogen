@@ -1,14 +1,18 @@
 import numpy as np
+from typing import Any, cast
 from rdkit import Chem
 from rdkit.Chem import GetSymmSSSR
-from rdkit.Chem.Descriptors import MolWt, qed
+from rdkit.Chem import Descriptors, QED as QED_module
 
 from .base import EvaluationFunction
 from .. import sascorer
 
+_Descriptors = cast(Any, Descriptors)
+qed = QED_module.qed
+
 
 class logP(EvaluationFunction):
-    """ 
+    """
     Octanol–water partition coefficient (logP)
 
     Args:
@@ -22,17 +26,16 @@ class logP(EvaluationFunction):
     """
 
     def __init__(self, maximize=True, worst_fitness=-100.0, threshold=None):
-        super(logP, self).__init__(
-            maximize=maximize, worst_fitness=worst_fitness)
+        super(logP, self).__init__(maximize=maximize, worst_fitness=worst_fitness)
         self.threshold = threshold
 
     def _get_fitness_single(self, candidate):
-        """ candidate :  Candidate beeing evaluated """
+        """candidate :  Candidate beeing evaluated"""
 
         mol = Chem.MolFromSmiles(candidate)
 
         if mol:
-            raw_score = Chem.Descriptors.MolLogP(mol)
+            raw_score = _Descriptors.MolLogP(mol)
             if self.threshold is not None:
                 if self.maximize:
                     score = 1.0 if raw_score >= self.threshold else 0.0
@@ -46,12 +49,12 @@ class logP(EvaluationFunction):
         return score
 
     def _get_fitness_batch(self, listMols):
-        """ candidate :  Candidate beeing evaluated """
+        """candidate :  Candidate beeing evaluated"""
 
         listScore = []
         for mol in listMols:
             if mol:
-                raw_score = Chem.Descriptors.MolLogP(mol)
+                raw_score = _Descriptors.MolLogP(mol)
                 if self.threshold is not None:
                     if self.maximize:
                         score = 1.0 if raw_score >= self.threshold else 0.0
@@ -148,8 +151,7 @@ class syntheticAccessibility(EvaluationFunction):
     """
 
     def __init__(self, threshold=None):
-        super(syntheticAccessibility, self).__init__(
-            maximize=False, worst_fitness=10.0)
+        super(syntheticAccessibility, self).__init__(maximize=False, worst_fitness=10.0)
         self.threshold = threshold
 
     def _get_fitness_single(self, candidate):
@@ -174,7 +176,7 @@ class syntheticAccessibility(EvaluationFunction):
         return score
 
     def _get_fitness_batch(self, listMols):
-        """ candidate :  Candidate beeing evaluated """
+        """candidate :  Candidate beeing evaluated"""
 
         listScore = []
         for mol in listMols:
@@ -204,11 +206,10 @@ class numberLargeRings(EvaluationFunction):
     """number of large rings"""
 
     def __init__(self):
-        super(numberLargeRings, self).__init__(
-            maximize=False, worst_fitness=10.0)
+        super(numberLargeRings, self).__init__(maximize=False, worst_fitness=10.0)
 
     def _get_fitness_single(self, candidate):
-        """ candidate :  Candidate beeing evaluated """
+        """candidate :  Candidate beeing evaluated"""
 
         mol = Chem.MolFromSmiles(candidate)
 
@@ -226,7 +227,7 @@ class numberLargeRings(EvaluationFunction):
             return self.worst_fitness
 
     def _get_fitness_batch(self, listMols):
-        """ candidate :  Candidate beeing evaluated """
+        """candidate :  Candidate beeing evaluated"""
 
         listScore = []
         for mol in listMols:
@@ -252,13 +253,13 @@ class numberLargeRings(EvaluationFunction):
 
 
 class MolecularWeight(EvaluationFunction):
-    """ Molecular Weight Evaluation Function """
+    """Molecular Weight Evaluation Function"""
 
     def __init__(self):
         super(MolecularWeight, self).__init__(maximize=True, worst_fitness=0.0)
 
     def _get_fitness_single(self, candidate):
-        """ candidate :  Candidate beeing evaluated """
+        """candidate :  Candidate beeing evaluated"""
         # check if candidate is a rdkit mol
         if isinstance(candidate, Chem.rdchem.Mol):
             mol = candidate
@@ -266,18 +267,18 @@ class MolecularWeight(EvaluationFunction):
             mol = Chem.MolFromSmiles(candidate)
 
         if mol:
-            mol_weight = MolWt(mol)
+            mol_weight = _Descriptors.MolWt(mol)
             if 100 <= mol_weight <= 500:
                 score = 1.0
             else:
-                score = np.exp(-(mol_weight - 300)**2 / (2 * 100**2))
+                score = np.exp(-((mol_weight - 300) ** 2) / (2 * 100**2))
         else:
             score = self.worst_fitness
 
         return score
 
     def _get_fitness_batch(self, listMols):
-        """ candidate :  Candidate beeing evaluated """
+        """candidate :  Candidate beeing evaluated"""
 
         listWeights = []
         for mol in listMols:
@@ -307,7 +308,7 @@ class lipinski_rules(EvaluationFunction):
     Returns a score from 0-1 where:
     - 1.0: Passes all 5 enhanced rules (drug-like)
     - 0.8: Passes 4 out of 5 rules
-    - 0.6: Passes 3 out of 5 rules  
+    - 0.6: Passes 3 out of 5 rules
     - 0.4: Passes 2 out of 5 rules
     - 0.2: Passes 1 out of 5 rules
     - 0.0: Passes 0 rules (non drug-like)
@@ -315,7 +316,7 @@ class lipinski_rules(EvaluationFunction):
     Args:
         maximize (bool): Whether to maximize the score (default: True)
         worst_fitness (float): Score for invalid molecules (default: 0.0)
-        strict_mode (bool): If True, only return 1.0 or 0.0 (pass/fail). 
+        strict_mode (bool): If True, only return 1.0 or 0.0 (pass/fail).
                            If False, return fractional scores (default: False)
         mw_max (float): Maximum molecular weight threshold (default: 500)
         mw_min (float): Minimum molecular weight threshold (default: 250)
@@ -324,10 +325,18 @@ class lipinski_rules(EvaluationFunction):
         tpsa_max (float): Maximum TPSA threshold (default: 140)
     """
 
-    def __init__(self, maximize=True, worst_fitness=0.0, strict_mode=False, mw_max=500, mw_min=250,
-                 logp_max=5.0, logp_min=-0.4, tpsa_max=140):
-        super(lipinski_rules, self).__init__(
-            maximize=maximize, worst_fitness=worst_fitness)
+    def __init__(
+        self,
+        maximize=True,
+        worst_fitness=0.0,
+        strict_mode=False,
+        mw_max=500,
+        mw_min=250,
+        logp_max=5.0,
+        logp_min=-0.4,
+        tpsa_max=140,
+    ):
+        super(lipinski_rules, self).__init__(maximize=maximize, worst_fitness=worst_fitness)
         self.strict_mode = strict_mode
         self.mw_max = mw_max
         self.mw_min = mw_min
@@ -335,11 +344,11 @@ class lipinski_rules(EvaluationFunction):
         self.logp_min = logp_min
         self.tpsa_max = tpsa_max
 
-        print(f"💊 Enhanced Lipinski Rules initialized")
+        print("💊 Enhanced Lipinski Rules initialized")
+        print(f"   Mode: {'Strict (pass/fail)' if strict_mode else 'Fractional scoring'}")
         print(
-            f"   Mode: {'Strict (pass/fail)' if strict_mode else 'Fractional scoring'}")
-        print(
-            f"   Rules: MW[{mw_min}-{mw_max}], LogP[{logp_min}-{logp_max}], HBD≤5, HBA≤10, TPSA<{tpsa_max}")
+            f"   Rules: MW[{mw_min}-{mw_max}], LogP[{logp_min}-{logp_max}], HBD≤5, HBA≤10, TPSA<{tpsa_max}"
+        )
 
     def _get_fitness_single(self, candidate):
         """
@@ -363,15 +372,14 @@ class lipinski_rules(EvaluationFunction):
                 return self.worst_fitness
 
             # Calculate enhanced Lipinski descriptors
-            from rdkit.Chem import Descriptors
-            mw = Descriptors.MolWt(mol)                    # Molecular weight
-            logp = Descriptors.MolLogP(mol)                # LogP
+            mw = _Descriptors.MolWt(mol)  # Molecular weight
+            logp = _Descriptors.MolLogP(mol)  # LogP
             # Hydrogen bond donors
-            hbd = Descriptors.NumHDonors(mol)
+            hbd = _Descriptors.NumHDonors(mol)
             # Hydrogen bond acceptors
-            hba = Descriptors.NumHAcceptors(mol)
+            hba = _Descriptors.NumHAcceptors(mol)
             # Topological Polar Surface Area
-            tpsa = Descriptors.TPSA(mol)
+            tpsa = _Descriptors.TPSA(mol)
 
             # Check each enhanced Lipinski rule
             rules_passed = 0
@@ -427,7 +435,7 @@ class lipinski_rules(EvaluationFunction):
             if mol:
                 try:
                     # Convert to SMILES if needed
-                    if hasattr(mol, 'GetNumAtoms'):  # RDKit Mol object
+                    if hasattr(mol, "GetNumAtoms"):  # RDKit Mol object
                         smi = Chem.MolToSmiles(mol)
                     else:  # Assume SMILES string
                         smi = str(mol)
@@ -435,7 +443,7 @@ class lipinski_rules(EvaluationFunction):
                     score = self._get_fitness_single(smi)
                     listScore.append(score)
 
-                except Exception as e:
+                except Exception:
                     listScore.append(self.worst_fitness)
             else:
                 listScore.append(self.worst_fitness)
@@ -474,14 +482,20 @@ class QED_SA_Thresholds(EvaluationFunction):
         worst_fitness (float): Score for invalid molecules (default: 0.0)
     """
 
-    def __init__(self, qed_threshold=0.3, sa_threshold=4.5, continuous=False, maximize=True, worst_fitness=0.0):
-        super(QED_SA_Thresholds, self).__init__(
-            maximize=maximize, worst_fitness=worst_fitness)
+    def __init__(
+        self,
+        qed_threshold=0.3,
+        sa_threshold=4.5,
+        continuous=False,
+        maximize=True,
+        worst_fitness=0.0,
+    ):
+        super(QED_SA_Thresholds, self).__init__(maximize=maximize, worst_fitness=worst_fitness)
         self.qed_threshold = qed_threshold
         self.sa_threshold = sa_threshold
         self.continuous = continuous
 
-        mode = 'Continuous' if continuous else f'Threshold (QED≥{qed_threshold}, SA≤{sa_threshold})'
+        mode = "Continuous" if continuous else f"Threshold (QED≥{qed_threshold}, SA≤{sa_threshold})"
         print(f"📊 QED+SA initialized — mode: {mode}")
 
     def _get_fitness_single(self, candidate):
@@ -498,12 +512,13 @@ class QED_SA_Thresholds(EvaluationFunction):
 
             if not mol:
                 return self.worst_fitness
-        except:
+        except Exception:
             return self.worst_fitness
 
         try:
             # Calculate QED score
             from rdkit.Chem.Descriptors import qed
+
             qed_score = qed(mol)
 
             # Calculate SA score
@@ -527,7 +542,7 @@ class QED_SA_Thresholds(EvaluationFunction):
             else:
                 return 0.0  # No thresholds passed
 
-        except Exception as e:
+        except Exception:
             return self.worst_fitness
 
     def _get_fitness_batch(self, listMols):
@@ -543,11 +558,11 @@ class QED_SA_Thresholds(EvaluationFunction):
                 try:
                     smiles = Chem.MolToSmiles(mol)
                     score = self._get_fitness_single(smiles)
-                except:
+                except Exception:
                     score = self.worst_fitness
             scores.append(score)
 
         return scores
 
     def method_str(self):
-        return f"QED+SA_Enhanced"
+        return "QED+SA_Enhanced"

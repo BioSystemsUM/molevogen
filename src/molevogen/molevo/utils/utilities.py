@@ -3,7 +3,8 @@ import random
 import numpy as np
 from PIL import Image
 from io import BytesIO
-from rdkit import Chem
+
+from rdkit.Chem import rdDepictor
 
 from rdkit.Chem.Draw import rdMolDraw2D
 
@@ -12,12 +13,12 @@ def dominance_test(solution1, solution2, maximize=True):
     """
     Testes Pareto dominance
     args
-        solution1 : The first solution 
+        solution1 : The first solution
         solution2 : The second solution
         maximize (bool): maximization (True) or minimization (False)
 
-    returns 
-         1 : if the first solution dominates the second 
+    returns
+         1 : if the first solution dominates the second
         -1 : if the second solution dominates the first
          0 : if non of the solutions dominates the other
     """
@@ -81,12 +82,14 @@ def ls_mixer(latent, n=100, ratios=5):
     for _ in range(n):
         j = random.randrange(0, len(latent), 1)
         k = random.randrange(0, len(latent), 1)
-        latent1 = latent[j:j + 1][0]
-        latent0 = latent[k:k + 1][0]
+        latent1 = latent[j : j + 1][0]
+        latent0 = latent[k : k + 1][0]
         for r in ratios:
             # rlatent = [x * (1.0 - r) for x in latent0] + [x * r for x in latent1]
-            rlatent = [round(x + y, 4) for x, y in zip([x * (1.0 - r)
-                                                        for x in latent0], [x * r for x in latent1])]
+            rlatent = [
+                round(x + y, 4)
+                for x, y in zip([x * (1.0 - r) for x in latent0], [x * r for x in latent1])
+            ]
             for _ in range(5):
                 rlatent[random.randint(0, len(latent) - 1)] = random.random()
             new_ls.append(rlatent)
@@ -98,25 +101,29 @@ def DrawMolsZoomed(mols, molsPerRow=3, subImgSize=(300, 200), legends=None):
     nRows = len(mols) // molsPerRow
     if len(mols) % molsPerRow:
         nRows += 1
-    fullSize = (molsPerRow * subImgSize[0], (nRows *
-                subImgSize[1]) + (nRows*int(subImgSize[1]*0.7)))
+    fullSize = (
+        molsPerRow * subImgSize[0],
+        (nRows * subImgSize[1]) + (nRows * int(subImgSize[1] * 0.7)),
+    )
     if nRows == 1:
         if len(mols) < molsPerRow:
             fullSize = (
-                len(mols) * subImgSize[0], (nRows * subImgSize[1]) + int(subImgSize[1]*0.7))
+                len(mols) * subImgSize[0],
+                (nRows * subImgSize[1]) + int(subImgSize[1] * 0.7),
+            )
         else:
             fullSize = (
-                molsPerRow * subImgSize[0], (nRows * subImgSize[1]) + int(subImgSize[1]*0.7))
-    full_image = Image.new('RGBA', fullSize, "white")
+                molsPerRow * subImgSize[0],
+                (nRows * subImgSize[1]) + int(subImgSize[1] * 0.7),
+            )
+    full_image = Image.new("RGBA", fullSize, "white")
     for ii, mol in reversed(list(enumerate(mols))):
         if mol.GetNumConformers() == 0:
-            Chem.AllChem.Compute2DCoords(mol)
+            rdDepictor.Compute2DCoords(mol)
         column = ii % molsPerRow
         row = ii // molsPerRow
-        offset = (
-            column*subImgSize[0], (row * subImgSize[1]) + (row*int(subImgSize[1]*0.7)))
-        d2d = rdMolDraw2D.MolDraw2DCairo(
-            subImgSize[0], subImgSize[1] + int(subImgSize[1]*0.7))
+        offset = (column * subImgSize[0], (row * subImgSize[1]) + (row * int(subImgSize[1] * 0.7)))
+        d2d = rdMolDraw2D.MolDraw2DCairo(subImgSize[0], subImgSize[1] + int(subImgSize[1] * 0.7))
         if legends is None:
             d2d.DrawMolecule(mol)
         else:

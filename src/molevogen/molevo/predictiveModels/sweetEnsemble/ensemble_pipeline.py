@@ -122,6 +122,7 @@ def interface_to_run_ensemble(molecules, list_of_model_paths, models_folder_path
 
     final_results = np.full(len(molecules), worst_fitness)
 
+    res_dict = dict(zip(ids, mean_predictions))
     print(res_dict)
     print(type(ids[0]), type(mean_predictions[0]))
 

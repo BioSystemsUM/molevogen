@@ -1,3 +1,0 @@
-from typing import Any
-
-def qed(mol: Any) -> float: ...

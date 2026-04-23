@@ -51,6 +51,9 @@ class casePenalizedDRD2(caseStudy):
 class casePenalizedDRD2_Multi(casePenalizedDRD2):
     def __init__(self, configs):
         super(casePenalizedDRD2_Multi, self).__init__(configs)
-        self.objective = lambda configInsi: super(
-            casePenalizedDRD2_Multi, self).objective(configInsi, multiObjective=True)
+        self.objective = (
+            lambda configInsi, multiObjective=False: super(
+                casePenalizedDRD2_Multi, self
+            ).objective(configInsi, multiObjective=True)
+        )
         self.name = "casePenalizedDRD2_Multi"

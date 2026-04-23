@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import Any, List, Optional
 
 import numpy as np
-from rdkit import Chem, DataStructs, rdBase
+from rdkit import Chem, rdBase
 
 from ..representations import smUtils
 from molevogen.deepmolgen.representations.selfies_notation import SELFIESnotation
@@ -42,9 +42,9 @@ def validityDiversity(generatedSMILES, trainSMILES: Optional[List] = None, valid
     validMol = []
     rdBase.DisableLog('rdApp.error')
     for smi in generatedSMILES:
-        if not smi is None:
+        if smi is not None:
             mol_obj = Chem.MolFromSmiles(smi)
-            if not mol_obj is None:
+            if mol_obj is not None:
                 validMol.append(smi)
 
     totalGenerated = len(generatedSMILES)
@@ -111,7 +111,9 @@ def cleanGeneratedMol(mol, notation):
         return mol
 
 
-def compute_morgan_fps_np(smiles_list, morgan_gen, dtype=bool, print_every: int = 0):
+def compute_morgan_fps_np(
+    smiles_list, morgan_gen, dtype: Any = bool, print_every: int = 0
+):
     """
     Compute Morgan fingerprints as numpy arrays, skipping invalid SMILES.
     Returns (X, kept_indices) where X has shape (N, fp_bits) with the given dtype.

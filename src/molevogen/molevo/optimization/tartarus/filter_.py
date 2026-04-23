@@ -4,41 +4,37 @@ Created on Fri Jun  9 11:58:01 2023
 
 @author: aksha
 """
+
 import os
 import pandas as pd
-from rdkit import RDLogger
-from rdkit.Chem.Crippen import MolLogP
+from typing import Any, cast
 from rdkit.Chem import MolFromSmiles as smi2mol
-from rdkit.Chem.Descriptors import ExactMolWt
-from rdkit.Chem.Lipinski import NumHAcceptors, NumHDonors
 import rdkit.Chem as rdc
 import rdkit.Chem.rdmolops as rdcmo
 import rdkit.Chem.Descriptors as rdcd
 import rdkit.Chem.rdMolDescriptors as rdcmd
 from rdkit.Chem import QED
 from rdkit.Chem import Descriptors
+from rdkit import rdBase
 from rdkit.Chem import RDConfig
 import sys
 from rdkit import Chem
-from rdkit.Chem import RDConfig
-import os
-import sys
-sys.path.append(os.path.join(RDConfig.RDContribDir, 'SA_Score'))
+
+sys.path.append(os.path.join(RDConfig.RDContribDir, "SA_Score"))
 import sascorer  # pylint: disable=import-error  # type: ignore
 
-import os
-RDLogger.DisableLog('rdApp.*')
+_Descriptors = cast(Any, Descriptors)
+
+rdBase.DisableLog("rdApp.*")
 
 file_dir = os.path.dirname(os.path.realpath(__file__))
 
-_mcf = pd.read_csv(os.path.join(file_dir, 'data/mcf.csv'))
-_pains = pd.read_csv(os.path.join(
-    file_dir, 'data/wehi_pains.csv'), names=['smarts', 'names'])
-_filters = [Chem.MolFromSmarts(x) for x in pd.concat(
-    [_mcf, _pains], sort=True)['smarts'].values]
+_mcf = pd.read_csv(os.path.join(file_dir, "data/mcf.csv"))
+_pains = pd.read_csv(os.path.join(file_dir, "data/wehi_pains.csv"), names=["smarts", "names"])
+_filters = [Chem.MolFromSmarts(x) for x in pd.concat([_mcf, _pains], sort=True)["smarts"].values]
 
 
-with open(os.path.join(file_dir, 'data/pains.txt'), "r") as _inf:
+with open(os.path.join(file_dir, "data/pains.txt"), "r") as _inf:
     sub_strct = [line.rstrip().split(" ") for line in _inf]
 smarts = [line[0] for line in sub_strct]
 desc = [line[1] for line in sub_strct]
@@ -48,8 +44,13 @@ dic = dict(zip(smarts, desc))
 def lipinski_filter(smiles):
     mol = Chem.MolFromSmiles(smiles)
     try:
-        return MolLogP(mol) <= 5 and NumHAcceptors(mol) <= 10 and NumHDonors(mol) <= 5 and 100 <= ExactMolWt(mol) <= 500
-    except:
+        return (
+            _Descriptors.MolLogP(mol) <= 5
+            and _Descriptors.NumHAcceptors(mol) <= 10
+            and _Descriptors.NumHDonors(mol) <= 5
+            and 100 <= _Descriptors.ExactMolWt(mol) <= 500
+        )
+    except Exception:
         return False
 
 
@@ -78,7 +79,7 @@ def pains_filt(mol):
 
     for k, v in dic.items():
         subs = Chem.MolFromSmarts(k)
-        if subs != None:
+        if subs is not None:
             if mol.HasSubstructMatch(subs):
                 mol.SetProp(v, k)
     return [prop for prop in mol.GetPropNames()]
@@ -125,12 +126,11 @@ def substructure_violations(mol):
         # Quinone
         "[#6](=[#8])=[#6](-[#8])-[#6](=[#8])~[#8]",
         # Nitrosamine
-        "N(-[#6])=[#7]-[#8]"
+        "N(-[#6])=[#7]-[#8]",
     ]
 
     for ni in range(len(forbidden_fragments)):
-
-        if mol.HasSubstructMatch(rdc.MolFromSmarts(forbidden_fragments[ni])) == True:
+        if mol.HasSubstructMatch(rdc.MolFromSmarts(forbidden_fragments[ni])):
             # print('Violation frag: {} smi: {}'.format(forbidden_fragments[ni],  Chem.MolToSmiles(mol)) )
             violation = True
             break
@@ -148,7 +148,7 @@ def filter_by_pattern(mol, pattern):
     """
     violation = False
 
-    if mol.HasSubstructMatch(rdc.MolFromSmarts(pattern)) == True:
+    if mol.HasSubstructMatch(rdc.MolFromSmarts(pattern)):
         violation = True
 
     return violation
@@ -162,8 +162,8 @@ def filter_phosphorus(mol):
     """
     violation = False
 
-    if mol.HasSubstructMatch(rdc.MolFromSmarts("[P,p]")) == True:
-        if mol.HasSubstructMatch(rdc.MolFromSmarts("*~[P,p](=O)~*")) == False:
+    if mol.HasSubstructMatch(rdc.MolFromSmarts("[P,p]")):
+        if not mol.HasSubstructMatch(rdc.MolFromSmarts("*~[P,p](=O)~*")):
             violation = True
 
     return violation
@@ -172,7 +172,7 @@ def filter_phosphorus(mol):
 def apply_filters(smi):
 
     try:
-        if 'Si' in smi or 'Sn' in smi:  # Atoms not appropriate for docking calculations
+        if "Si" in smi or "Sn" in smi:  # Atoms not appropriate for docking calculations
             return False
 
         mol = smi2mol(smi)
@@ -194,21 +194,22 @@ def apply_filters(smi):
             return False
         elif substructure_violations(mol):
             return False
-        elif Descriptors.NumRotatableBonds(mol) > 10:
+        elif _Descriptors.NumRotatableBonds(mol) > 10:
             return False
-        elif Descriptors.TPSA(mol) > 140:
+        elif _Descriptors.TPSA(mol) > 140:
             return False
-        elif passes_wehi_mcf(smi) == False:
+        elif not passes_wehi_mcf(smi):
             return False
         elif len(pains_filt(mol)) != 0:
             return False
         else:
             return True
-    except:
+    except Exception:
         return False
 
 
 # Define a function to check if the SA score is < 4.5 and QED score is > 0.3
+
 
 def is_good_molecule(smiles):
     # Convert the SMILES string to an RDKit molecule object
@@ -229,12 +230,12 @@ def is_good_molecule(smiles):
 
 def process_molecule(smi):
     if is_good_molecule(smi) and apply_filters(smi) and lipinski_filter(smi):
-        return (smi, 'PASS')
+        return (smi, "PASS")
     else:
-        return (smi, 'FAIL')
+        return (smi, "FAIL")
 
 
-if __name__ == '__main__':
-    smi = 'C1=NC2=C(N=C1)C(=CC=N2)C1=CC=NC2=C1N=CN=C2'
+if __name__ == "__main__":
+    smi = "C1=NC2=C(N=C1)C(=CC=N2)C1=CC=NC2=C1N=CN=C2"
     pass_filt = process_molecule(smi)
-    print('Molecule: ', pass_filt)
+    print("Molecule: ", pass_filt)

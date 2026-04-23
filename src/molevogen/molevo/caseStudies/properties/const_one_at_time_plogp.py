@@ -35,8 +35,15 @@ class caseConstOneAtTimePlogP(caseConstrainedPlogP):
                                         startSmi]*(self.configs.init_pop_size//2))
                 self.configs["time"] = datetime.now().strftime(
                     '%m-%d_%H-%M-%S')
-                self.objective = lambda configInsi: super(caseConstOneAtTimePlogP, self).objective(
-                    configInsi, multiObjective=self.multiObjective, initialPopulation=[startSmi], threshold=self.threshold)
+                self.objective = (
+                    lambda configInsi, multiObjective=False, initialPopulation=None, threshold=None:
+                    super(caseConstOneAtTimePlogP, self).objective(
+                        configInsi,
+                        multiObjective=self.multiObjective,
+                        initialPopulation=[startSmi],
+                        threshold=self.threshold,
+                    )
+                )
                 destFile = run_EA_pipeline(self.configs, self.objective)
                 self.results.append(destFile)
             self.configs.resultsPath = oriResPath

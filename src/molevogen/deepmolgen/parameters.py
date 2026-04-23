@@ -28,7 +28,7 @@ def find_project_root(start_path=None):
     current = os.path.abspath(start_path)
 
     # Look for marker files that indicate project root
-    markers = ['pyproject.toml', 'setup.py', '.git', 'environment.yml']
+    markers = ["pyproject.toml", "setup.py", ".git", "environment.yml"]
 
     while True:
         # Check if any marker exists in current directory
@@ -52,17 +52,20 @@ def datasetPaths(dataset, basePath):
     # 1. Check common locations for a data directory matching the dataset name
     for base in [basePath, _project_root]:
         for candidate in [
-            os.path.join(base, "data", dataset),           # data/<dataset>/
-            os.path.join(base, "data"),                     # data/ (flat)
+            os.path.join(base, "data", dataset),  # data/<dataset>/
+            os.path.join(base, "data"),  # data/ (flat)
         ]:
             if os.path.isdir(candidate):
                 # Look for train/test file pairs inside the directory
                 for pattern_train, pattern_val in [
-                    (f"{dataset}_train.smi",  f"{dataset}_test.smi"),
+                    (f"{dataset}_train.smi", f"{dataset}_test.smi"),
                     (f"{dataset}_train.smiles", f"{dataset}_test.smiles"),
                     (f"{dataset}_train_padded.smi", f"{dataset}_test_padded.smi"),
                     (f"{dataset}_train_SMILES_padded.smi", f"{dataset}_test_SMILES_padded.smi"),
-                    (f"{dataset}_train_SMILES_lenTR_padded.smi", f"{dataset}_test_SMILES_lenTR_padded.smi"),
+                    (
+                        f"{dataset}_train_SMILES_lenTR_padded.smi",
+                        f"{dataset}_test_SMILES_lenTR_padded.smi",
+                    ),
                 ]:
                     t = os.path.join(candidate, pattern_train)
                     v = os.path.join(candidate, pattern_val)
@@ -74,16 +77,16 @@ def datasetPaths(dataset, basePath):
         return dataset, dataset
 
     raise FileNotFoundError(
-        f"Dataset '{dataset}' not found. Searched under "
-        f"{basePath}data/ and {_project_root}/data/."
+        f"Dataset '{dataset}' not found. Searched under {basePath}data/ and {_project_root}/data/."
     )
 
 
 def readFileParams(configPath=""):
     if configPath == "":
         parser = argparse.ArgumentParser()
-        parser.add_argument('--configPath', type=str, nargs='?',
-                            const="./configs/test_train_configs.json")
+        parser.add_argument(
+            "--configPath", type=str, nargs="?", const="./configs/test_train_configs.json"
+        )
         args, _ = parser.parse_known_args()
         configPath = args.configPath
 
@@ -92,13 +95,15 @@ def readFileParams(configPath=""):
 
     with open(configPath, "r", encoding="utf-8") as configFile:
         # Support both JSON and YAML configs
-        if configPath.endswith(('.yaml', '.yml')):
+        if configPath.endswith((".yaml", ".yml")):
             try:
                 import yaml
+
                 configs = yaml.safe_load(configFile)
             except ImportError as exc:
                 raise ImportError(
-                    "PyYAML not installed. Install with 'pip install pyyaml' to use YAML configs") from exc
+                    "PyYAML not installed. Install with 'pip install pyyaml' to use YAML configs"
+                ) from exc
         else:
             configs = json.load(configFile)
 
@@ -109,10 +114,10 @@ def readFileParams(configPath=""):
 
 
 def getBaseParams(configPath=""):
-    """ 
+    """
     Get base parameters from file and CLI. If not specified, use default values.
 
-    configPath: path to config file. 
+    configPath: path to config file.
 
     returns: dictionary with parameters.
     """
@@ -130,10 +135,10 @@ def getBaseParams(configPath=""):
 
     # Tokenization configuration (new)
     configs["tokenization"] = configs.get("tokenization", {})
-    configs["tokenization"]["method"] = configs["tokenization"].get(
-        "method", "fixed_vocab")
+    configs["tokenization"]["method"] = configs["tokenization"].get("method", "fixed_vocab")
     configs["tokenization"]["smilespe_vocab_path"] = configs["tokenization"].get(
-        "smilespe_vocab_path", None)
+        "smilespe_vocab_path", None
+    )
 
     # Backward compatibility: if vocabFromTraining is set, map to tokenization method
     if "vocabFromTraining" in configs:
@@ -144,42 +149,49 @@ def getBaseParams(configPath=""):
 
     # Preprocessing configuration (new)
     configs["preprocessing"] = configs.get("preprocessing", {})
-    configs["preprocessing"]["padding"] = configs["preprocessing"].get(
-        "padding", True)
-    configs["preprocessing"]["canonicalize"] = configs["preprocessing"].get(
-        "canonicalize", False)
+    configs["preprocessing"]["padding"] = configs["preprocessing"].get("padding", True)
+    configs["preprocessing"]["canonicalize"] = configs["preprocessing"].get("canonicalize", False)
     configs["preprocessing"]["remove_stereochemistry"] = configs["preprocessing"].get(
-        "remove_stereochemistry", False)
+        "remove_stereochemistry", False
+    )
     configs["preprocessing"]["filter_invalid"] = configs["preprocessing"].get(
-        "filter_invalid", True)
+        "filter_invalid", True
+    )
 
     # Read CLI params
     parser = argparse.ArgumentParser()
-    parser.add_argument('--gpu', type=int, nargs='?', const=0)
-    parser.add_argument('--model', type=str, nargs='?', const="mosesVAE")
-    parser.add_argument('--docker', action='store_true')
-    parser.add_argument('--threads', type=int, nargs='?', const=6)
-    parser.add_argument('--notation', type=str, nargs='?')
+    parser.add_argument("--gpu", type=int, nargs="?", const=0)
+    parser.add_argument("--model", type=str, nargs="?", const="mosesVAE")
+    parser.add_argument("--docker", action="store_true")
+    parser.add_argument("--threads", type=int, nargs="?", const=6)
+    parser.add_argument("--notation", type=str, nargs="?")
 
     # Tokenization arguments (new)
-    parser.add_argument('--tokenization_method', type=str, nargs='?',
-                        choices=['fixed_vocab', 'char_level', 'atomwise', 'smilespe'],
-                        help='Tokenization method: fixed_vocab, char_level, atomwise, or smilespe')
-    parser.add_argument('--smilespe_vocab_path', type=str, nargs='?',
-                        help='Path to SMILES-PE vocabulary file')
+    parser.add_argument(
+        "--tokenization_method",
+        type=str,
+        nargs="?",
+        choices=["fixed_vocab", "char_level", "atomwise", "smilespe"],
+        help="Tokenization method: fixed_vocab, char_level, atomwise, or smilespe",
+    )
+    parser.add_argument(
+        "--smilespe_vocab_path", type=str, nargs="?", help="Path to SMILES-PE vocabulary file"
+    )
 
     # Preprocessing arguments (new)
-    parser.add_argument('--no_padding', action='store_true',
-                        help='Disable padding (use variable-length sequences)')
-    parser.add_argument('--canonicalize', action='store_true',
-                        help='Canonicalize SMILES strings')
-    parser.add_argument('--remove_stereochemistry', action='store_true',
-                        help='Remove stereochemistry information')
-    parser.add_argument('--no_filter_invalid', action='store_true',
-                        help='Do not filter invalid SMILES')
+    parser.add_argument(
+        "--no_padding", action="store_true", help="Disable padding (use variable-length sequences)"
+    )
+    parser.add_argument("--canonicalize", action="store_true", help="Canonicalize SMILES strings")
+    parser.add_argument(
+        "--remove_stereochemistry", action="store_true", help="Remove stereochemistry information"
+    )
+    parser.add_argument(
+        "--no_filter_invalid", action="store_true", help="Do not filter invalid SMILES"
+    )
 
     # Backward compatibility
-    parser.add_argument('--vocabFromTraining', type=str, nargs='?', const=True)
+    parser.add_argument("--vocabFromTraining", type=str, nargs="?", const=True)
 
     args, _ = parser.parse_known_args()
 
@@ -241,11 +253,11 @@ def getBaseParams(configPath=""):
     # Resolve relative paths to absolute paths based on project root
     project_root = find_project_root()
     if "trainPath" in configs and not os.path.isabs(configs["trainPath"]):
-        configs["trainPath"] = os.path.abspath(
-            os.path.join(project_root, configs["trainPath"]))
+        configs["trainPath"] = os.path.abspath(os.path.join(project_root, configs["trainPath"]))
     if "validationPath" in configs and not os.path.isabs(configs["validationPath"]):
         configs["validationPath"] = os.path.abspath(
-            os.path.join(project_root, configs["validationPath"]))
+            os.path.join(project_root, configs["validationPath"])
+        )
 
     ## Set GPU ##
     os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
@@ -255,10 +267,10 @@ def getBaseParams(configPath=""):
     if isinstance(gpu_config, list):
         # Multiple GPUs: Don't hide other GPUs, use physical IDs directly
         # NCCL environment variables for better multi-GPU stability
-        os.environ["NCCL_DEBUG"] = "INFO"     # Enable debug output
+        os.environ["NCCL_DEBUG"] = "INFO"  # Enable debug output
         # Disable peer-to-peer, use host memory
         os.environ["NCCL_P2P_DISABLE"] = "1"
-        os.environ["NCCL_IB_DISABLE"] = "1"   # Disable InfiniBand
+        os.environ["NCCL_IB_DISABLE"] = "1"  # Disable InfiniBand
         os.environ["NCCL_SHM_DISABLE"] = "1"  # Disable shared memory
         print("NCCL settings: P2P_DISABLE=1, IB_DISABLE=1, SHM_DISABLE=1, DEBUG=INFO")
         configs["use_multi_gpu"] = True
@@ -272,31 +284,31 @@ def getBaseParams(configPath=""):
         # Will be remapped to 0 after CUDA_VISIBLE_DEVICES
         configs["gpu_ids"] = [0]
 
-    print('Cuda is available:', torch.cuda.is_available())
+    print("Cuda is available:", torch.cuda.is_available())
     print("visible devices: ", torch.cuda.device_count())
     if configs["use_multi_gpu"]:
         print(
-            f"Using multi-GPU training on {len(configs['gpu_ids'])} GPUs (IDs: {configs['gpu_ids']})")
+            f"Using multi-GPU training on {len(configs['gpu_ids'])} GPUs (IDs: {configs['gpu_ids']})"
+        )
 
         # Test accessibility of specified GPUs only
         try:
             if torch.cuda.is_available():
                 print(f"Testing accessibility of GPUs {configs['gpu_ids']}...")
-                for gpu_id in configs['gpu_ids']:
+                for gpu_id in configs["gpu_ids"]:
                     with torch.cuda.device(gpu_id):
                         torch.cuda.empty_cache()
                         _ = torch.zeros(1).cuda()
                         del _
-                print(
-                    f"GPU accessibility test passed for GPUs {configs['gpu_ids']}")
+                print(f"GPU accessibility test passed for GPUs {configs['gpu_ids']}")
         except Exception as e:
-            print(f"\n{'='*70}")
+            print(f"\n{'=' * 70}")
             print(f"CRITICAL: GPU test failed for GPUs {configs['gpu_ids']}")
             print(f"Error: {e}")
-            print(f"{'='*70}")
+            print(f"{'=' * 70}")
             print("\nThe specified GPUs have a persistent CUDA error.")
             print("Try different GPUs or single-GPU mode.")
-            print(f"{'='*70}\n")
+            print(f"{'=' * 70}\n")
             raise RuntimeError(f"Cannot access GPUs {configs['gpu_ids']}") from e
 
     ## Set max CPU threads ##
@@ -312,18 +324,19 @@ def addTrainParams(configs):
     model_class = MODELS_REGISTRY[configs["model"]]
 
     # Defaults
-    configs["time"] = configs.get(
-        "time", datetime.now().strftime('%Y-%m-%d_%H-%M-%S'))
+    configs["time"] = configs.get("time", datetime.now().strftime("%Y-%m-%d_%H-%M-%S"))
     configs["dataset"] = configs.get("dataset")
     configs["notebookTemplate"] = configs.get(
-        "notebookTemplate", configs["basePath"] + "templates/AE_template.ipynb")
+        "notebookTemplate", configs["basePath"] + "templates/AE_template.ipynb"
+    )
 
     configs["trainConfigs"] = configs.get("trainConfigs", {})
-    configs["trainConfigs"]["metrics"] = configs["trainConfigs"].get("metrics",  # Set default metrics for AE if model is a AE AND no metrics were specified
-                                                                     ["reconstructionMetric", "samplingMetric",
-                                                                         "smoothnessMetric", "checkpointSave"]
-                                                                     if issubclass(model_class, torchAE)
-                                                                     else ["samplingMetric", "checkpointSave"])
+    configs["trainConfigs"]["metrics"] = configs["trainConfigs"].get(
+        "metrics",  # Set default metrics for AE if model is a AE AND no metrics were specified
+        ["reconstructionMetric", "samplingMetric", "smoothnessMetric", "checkpointSave"]
+        if issubclass(model_class, torchAE)
+        else ["samplingMetric", "checkpointSave"],
+    )
 
     # Parse metrics - support both string names and dict configs
     parsed_metrics = []
@@ -333,40 +346,34 @@ def addTrainParams(configs):
             metric_name = list(metric_config.keys())[0]
             metric_params = metric_config[metric_name]
             if isinstance(metric_params, dict):
-                parsed_metrics.append(
-                    getattr(deepGenMetrics, metric_name)(**metric_params))
+                parsed_metrics.append(getattr(deepGenMetrics, metric_name)(**metric_params))
             else:
                 # Shorthand: {checkpointSave: 5} means epochTrigger=5
                 parsed_metrics.append(
-                    getattr(deepGenMetrics, metric_name)(epochTrigger=metric_params))
+                    getattr(deepGenMetrics, metric_name)(epochTrigger=metric_params)
+                )
         else:
             # String format: "metricName"
             parsed_metrics.append(getattr(deepGenMetrics, metric_config)())
     configs["trainConfigs"]["metrics"] = parsed_metrics
 
-    configs["trainConfigs"]["teacher"] = configs["trainConfigs"].get(
-        "teacher",    False)
-    configs["trainConfigs"]["latAnneal"] = configs["trainConfigs"].get(
-        "latAnneal",  True)
-    configs["trainConfigs"]["learn_rate"] = configs["trainConfigs"].get(
-        "learn_rate", 0.0003)
-    configs["trainConfigs"]["epochs"] = configs["trainConfigs"].get(
-        "epochs",     10)
-    configs["trainConfigs"]["batchSize"] = configs["trainConfigs"].get(
-        "batchSize",  512)
-    configs["trainConfigs"]["pre_train"] = configs["trainConfigs"].get(
-        "pre_train",  0)
+    configs["trainConfigs"]["teacher"] = configs["trainConfigs"].get("teacher", False)
+    configs["trainConfigs"]["latAnneal"] = configs["trainConfigs"].get("latAnneal", True)
+    configs["trainConfigs"]["learn_rate"] = configs["trainConfigs"].get("learn_rate", 0.0003)
+    configs["trainConfigs"]["epochs"] = configs["trainConfigs"].get("epochs", 10)
+    configs["trainConfigs"]["batchSize"] = configs["trainConfigs"].get("batchSize", 512)
+    configs["trainConfigs"]["pre_train"] = configs["trainConfigs"].get("pre_train", 0)
 
     # Read CLI params
     parser = argparse.ArgumentParser()
-    parser.add_argument('--time', type=str, nargs='?')
-    parser.add_argument('--epochs', type=int, nargs='?')
-    parser.add_argument('--metrics', type=str, nargs='?')
-    parser.add_argument('--dataset', type=str, nargs='?')
-    parser.add_argument('--teacher', type=str, nargs='?')
-    parser.add_argument('--latAnneal', type=str, nargs='?')
-    parser.add_argument('--batchSize', type=int, nargs='?')
-    parser.add_argument('--pre_train', type=int, nargs='?')
+    parser.add_argument("--time", type=str, nargs="?")
+    parser.add_argument("--epochs", type=int, nargs="?")
+    parser.add_argument("--metrics", type=str, nargs="?")
+    parser.add_argument("--dataset", type=str, nargs="?")
+    parser.add_argument("--teacher", type=str, nargs="?")
+    parser.add_argument("--latAnneal", type=str, nargs="?")
+    parser.add_argument("--batchSize", type=int, nargs="?")
+    parser.add_argument("--pre_train", type=int, nargs="?")
     args, _ = parser.parse_known_args()
 
     time = args.time
@@ -385,7 +392,8 @@ def addTrainParams(configs):
         configs["dataset"] = dataset
     if metrics is not None:
         configs["trainConfigs"]["metrics"] = [
-            getattr(deepGenMetrics, metricName)() for metricName in metrics.split(",")]
+            getattr(deepGenMetrics, metricName)() for metricName in metrics.split(",")
+        ]
     if teacher is not None:
         configs["trainConfigs"]["teacher"] = teacher
     if latAnneal is not None:
@@ -409,33 +417,35 @@ def addTrainParams(configs):
     dataset_name = configs.get("dataset", "unknown")
     if dataset_name and "/" in str(dataset_name):
         # If dataset is a path, extract just the filename
-        dataset_name = dataset_name.split(
-            "/")[-1].replace(".smiles", "").replace(".smi", "")
+        dataset_name = dataset_name.split("/")[-1].replace(".smiles", "").replace(".smi", "")
 
     results_folder_name = "{time}_{dataset}_{model}_{notation}".format(
         time=configs["time"],
         dataset=dataset_name or "nodata",
         model=configs["model"],
         # Remove "notation" suffix for cleaner name
-        notation=configs["notation"].replace("notation", "")
+        notation=configs["notation"].replace("notation", ""),
     )
 
-    configs["resultsDir"] = configs["basePath"] + \
-        "results/{:s}/".format(results_folder_name)
+    configs["resultsDir"] = configs["basePath"] + "results/{:s}/".format(results_folder_name)
 
-    configs["modelPath"] = configs["resultsDir"] + \
-        "{:s}_TORCH_{:s}.pt".format(configs["model"], configs["time"])
+    configs["modelPath"] = configs["resultsDir"] + "{:s}_TORCH_{:s}.pt".format(
+        configs["model"], configs["time"]
+    )
 
     configs["generatedDir"] = configs["resultsDir"] + "generated_molecules/"
     configs["generatedPath"] = configs["generatedDir"] + "{:s}_{:s}_gen_{:s}.smi".format(
-        configs["notation"].strip("notation"), configs["model"], configs["time"])
+        configs["notation"].strip("notation"), configs["model"], configs["time"]
+    )
     configs["genVALIDSPath"] = configs["generatedDir"] + "{:s}_{:s}_valid_{:s}.smi".format(
-        configs["notation"].strip("notation"), configs["model"], configs["time"])
+        configs["notation"].strip("notation"), configs["model"], configs["time"]
+    )
 
     # If explicit paths not provided, resolve from dataset name
     if "trainPath" not in configs or "validationPath" not in configs:
         configs["trainPath"], configs["validationPath"] = datasetPaths(
-            configs["dataset"], configs["basePath"])
+            configs["dataset"], configs["basePath"]
+        )
 
     return configs
 
@@ -443,15 +453,20 @@ def addTrainParams(configs):
 def addTflParams(configs):
 
     # Defaults
-    configs["sweetCLFpath"] = configs.get("sweetCLFpath", [
-                                          "predictiveModels/modelSVM.sav", "predictiveModels/modelRF.sav", "predictiveModels/modelDNN.h5"])
+    configs["sweetCLFpath"] = configs.get(
+        "sweetCLFpath",
+        [
+            "predictiveModels/modelSVM.sav",
+            "predictiveModels/modelRF.sav",
+            "predictiveModels/modelDNN.h5",
+        ],
+    )
     for i in range(len(configs["sweetCLFpath"])):
-        configs["sweetCLFpath"][i] = configs["basePath"] + \
-            configs["sweetCLFpath"][i]
+        configs["sweetCLFpath"][i] = configs["basePath"] + configs["sweetCLFpath"][i]
     configs["notebookTemplate"] = configs.get(
-        "notebookTemplate", configs["basePath"] + "templates/TfL_template.ipynb")
-    configs["transferLearn"] = configs.get(
-        "transferLearn", [["data/sweeteners_padded.smi", 20]])
+        "notebookTemplate", configs["basePath"] + "templates/TfL_template.ipynb"
+    )
+    configs["transferLearn"] = configs.get("transferLearn", [["data/sweeteners_padded.smi", 20]])
     # Normalise entries — three accepted formats:
     #   compact dict:  - {path: ..., epochs: N}
     #   split dicts:   - path: ...\n  - epochs: N   (two consecutive entries)
@@ -465,7 +480,12 @@ def addTflParams(configs):
             if "path" in entry and "epochs" in entry:
                 normalised.append([entry["path"], int(entry["epochs"])])
                 i += 1
-            elif "path" in entry and i + 1 < len(entries) and isinstance(entries[i + 1], dict) and "epochs" in entries[i + 1]:
+            elif (
+                "path" in entry
+                and i + 1 < len(entries)
+                and isinstance(entries[i + 1], dict)
+                and "epochs" in entries[i + 1]
+            ):
                 normalised.append([entry["path"], int(entries[i + 1]["epochs"])])
                 i += 2
             else:
@@ -488,7 +508,8 @@ def addTflParams(configs):
     configs["trainConfigs"] = configs.get("trainConfigs", {})
 
     configs["trainConfigs"]["metrics"] = configs["trainConfigs"].get(
-        "metrics", ["finetuneMetric", "checkpointSave"])
+        "metrics", ["finetuneMetric", "checkpointSave"]
+    )
 
     # Parse metrics - support both string names and dict configs
     parsed_metrics = []
@@ -497,28 +518,25 @@ def addTflParams(configs):
             metric_name = list(metric_config.keys())[0]
             metric_params = metric_config[metric_name]
             if isinstance(metric_params, dict):
-                parsed_metrics.append(
-                    getattr(deepGenMetrics, metric_name)(**metric_params))
+                parsed_metrics.append(getattr(deepGenMetrics, metric_name)(**metric_params))
             else:
                 parsed_metrics.append(
-                    getattr(deepGenMetrics, metric_name)(epochTrigger=metric_params))
+                    getattr(deepGenMetrics, metric_name)(epochTrigger=metric_params)
+                )
         else:
             parsed_metrics.append(getattr(deepGenMetrics, metric_config)())
     configs["trainConfigs"]["metrics"] = parsed_metrics
-    configs["trainConfigs"]["latAnneal"] = configs["trainConfigs"].get(
-        "latAnneal",  False)
-    configs["trainConfigs"]["teacher"] = configs["trainConfigs"].get(
-        "teacher",    False)
-    configs["trainConfigs"]["pre_train"] = configs["trainConfigs"].get(
-        "pre_train",  0)
+    configs["trainConfigs"]["latAnneal"] = configs["trainConfigs"].get("latAnneal", False)
+    configs["trainConfigs"]["teacher"] = configs["trainConfigs"].get("teacher", False)
+    configs["trainConfigs"]["pre_train"] = configs["trainConfigs"].get("pre_train", 0)
 
     # Read CLI params
     parser = argparse.ArgumentParser()
-    parser.add_argument('--name', type=str)
-    parser.add_argument('--metrics', type=str, nargs='?')
-    parser.add_argument('--tfpaths', nargs='+')
-    parser.add_argument('--tfepochs', nargs='+')
-    parser.add_argument('--timetrained', type=str)
+    parser.add_argument("--name", type=str)
+    parser.add_argument("--metrics", type=str, nargs="?")
+    parser.add_argument("--tfpaths", nargs="+")
+    parser.add_argument("--tfepochs", nargs="+")
+    parser.add_argument("--timetrained", type=str)
     args, _ = parser.parse_known_args()
 
     name = args.name
@@ -544,16 +562,18 @@ def addTflParams(configs):
         configs["time"] = configs["timetrained"]
 
     if metrics is not None:
-        configs["metrics"] = [getattr(metrics, metricName)()
-                              for metricName in metrics]
+        configs["metrics"] = [getattr(metrics, metricName)() for metricName in metrics]
 
     # Find the pretrained model's results directory.
     # Training names folders {time}_{dataset}_{model}_{notation}/
     # so glob for any folder starting with the given timestamp.
     # Exclude TFL-derived directories (they contain '_tfl_' in the name).
     base_results = configs["basePath"] + "results/"
-    candidates = [c for c in _glob.glob(base_results + configs["time"] + "*/")
-                  if "_tfl_" not in os.path.basename(os.path.normpath(c))]
+    candidates = [
+        c
+        for c in _glob.glob(base_results + configs["time"] + "*/")
+        if "_tfl_" not in os.path.basename(os.path.normpath(c))
+    ]
     if len(candidates) == 1:
         configs["pretrainedResultsDir"] = candidates[0]
     elif not candidates:
@@ -571,19 +591,22 @@ def addTflParams(configs):
     # Checkpoint files were saved using the bare timestamp (YYYY-MM-DD_HH-MM-SS)
     # regardless of the folder name suffix. Extract it from the full timetrained value.
     import re as _re
-    _ts_match = _re.match(r'(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})', configs["time"])
-    _checkpoint_time = _ts_match.group(1) if _ts_match else configs["time"]
+
+    _ts_match = _re.match(r"(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})", configs["time"])
+    _checkpoint_time = _ts_match.group(1) if _ts_match is not None else configs["time"]
 
     configs["epoch"] = int(configs["name"].split("_")[-1])
     epoch_subdir = "epoch_checkpoints/epoch_{:d}/".format(configs["epoch"])
     configs["modelPath"] = (
-        configs["pretrainedResultsDir"] + epoch_subdir
+        configs["pretrainedResultsDir"]
+        + epoch_subdir
         + "{:s}_TORCH_{:s}{:s}.pt".format(configs["model"], _checkpoint_time, configs["name"])
     )
 
     # --- Build a *separate* TFL results directory ---
     # Name: {pretrainedTag}_tfl_{tfl_timestamp}[_{tfl_dataset}]/
     import datetime as _dt
+
     configs["tflTime"] = _dt.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
     # Derive a short TFL dataset label from the first transferLearn path
@@ -601,9 +624,11 @@ def addTflParams(configs):
 
     configs["generatedDir"] = configs["resultsDir"] + "generated_molecules/"
     configs["generatedPath"] = configs["generatedDir"] + "{:s}_{:s}_gen_{:s}.smi".format(
-        configs["notation"].strip("notation"), configs["model"], configs["tflTime"])
+        configs["notation"].strip("notation"), configs["model"], configs["tflTime"]
+    )
     configs["genVALIDSPath"] = configs["generatedDir"] + "{:s}_{:s}_valid_{:s}.smi".format(
-        configs["notation"].strip("notation"), configs["model"], configs["tflTime"])
+        configs["notation"].strip("notation"), configs["model"], configs["tflTime"]
+    )
 
     print("\n")
     for key in configs.keys():
@@ -619,10 +644,10 @@ def addSampleParams(configs):
     configs["generatedQuantity"] = configs.get("generatedQuantity", 128)
 
     parser = argparse.ArgumentParser()
-    parser.add_argument('--name', type=str)
-    parser.add_argument('--outfile', type=str)
-    parser.add_argument('--quantity', type=int, nargs='?')
-    parser.add_argument('--timetrained', type=str)
+    parser.add_argument("--name", type=str)
+    parser.add_argument("--outfile", type=str)
+    parser.add_argument("--quantity", type=int, nargs="?")
+    parser.add_argument("--timetrained", type=str)
     args, _ = parser.parse_known_args()
 
     name = args.name
@@ -645,11 +670,10 @@ def addSampleParams(configs):
     else:
         configs["time"] = configs["timetrained"]
 
-    configs["resultsDir"] = configs["basePath"] + \
-        "results/{:s}/".format(configs["time"])
-    configs["modelPath"] = configs["resultsDir"] + \
-        "{:s}_TORCH_{:s}{:s}.pt".format(
-            configs["model"], configs["time"], configs["name"])
+    configs["resultsDir"] = configs["basePath"] + "results/{:s}/".format(configs["time"])
+    configs["modelPath"] = configs["resultsDir"] + "{:s}_TORCH_{:s}{:s}.pt".format(
+        configs["model"], configs["time"], configs["name"]
+    )
 
     if "outfile" not in configs and outfile is None:
         raise ValueError("Must provide path to save molecules")
@@ -658,9 +682,11 @@ def addSampleParams(configs):
     else:
         configs["generatedDir"] = configs["resultsDir"] + "generated_molecules/"
         configs["generatedPath"] = configs["generatedDir"] + "{:s}_{:s}_gen_{:s}.smi".format(
-            configs["notation"].strip("notation"), configs["model"], configs["time"])
+            configs["notation"].strip("notation"), configs["model"], configs["time"]
+        )
         configs["genVALIDSPath"] = configs["generatedDir"] + "{:s}_{:s}_valid_{:s}.smi".format(
-            configs["notation"].strip("notation"), configs["model"], configs["time"])
+            configs["notation"].strip("notation"), configs["model"], configs["time"]
+        )
 
     print("\n")
     for key in configs.keys():

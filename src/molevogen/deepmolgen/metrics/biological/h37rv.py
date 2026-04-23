@@ -87,6 +87,8 @@ class h37rvMetric(baseMetric):
             }
 
         try:
+            if self.predictor is None:
+                raise RuntimeError("H37Rv predictor is not initialized")
             predictions = self.predictor.predict(valid_smiles)
 
             mic_log = predictions['mic_log']

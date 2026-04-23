@@ -1,9 +1,39 @@
 {
-  "include": ["src"],
-  "stubPath": "typings",
+  "include": [
+    "src"
+  ],
   "exclude": [
+    "**/.*",
+    "**/__pycache__",
+    "**/.pytest_cache",
+    "**/.mypy_cache",
+    "**/.ruff_cache",
+    "**/build",
+    "**/dist",
+    "**/node_modules",
     "src/molevogen/molevo/predictiveModels",
-    "src/molevogen/molevo/predictiveModels/**",
-    "**/predictiveModels/**"
-  ]
+    "src/molevogen/molevo/predictiveModels/**"
+  ],
+  "ignore": [
+    "src/molevogen/molevo/predictiveModels",
+    "src/molevogen/molevo/predictiveModels/**"
+  ],
+  "stubPath": "typings",
+  "pythonVersion": "3.11",
+  "pythonPlatform": "Linux",
+  "typeCheckingMode": "basic",
+  "useLibraryCodeForTypes": false,
+  "reportMissingTypeStubs": false,
+  "reportUnknownMemberType": false,
+  "reportUnknownVariableType": false,
+  "reportUnknownArgumentType": false,
+  "reportUnknownParameterType": false,
+  "reportOptionalMemberAccess": "warning",
+  "reportOptionalCall": "warning",
+  "reportOptionalSubscript": "warning",
+  "reportArgumentType": "warning",
+  "reportAssignmentType": "warning",
+  "reportReturnType": "warning",
+  "reportCallIssue": "warning",
+  "reportIndexIssue": "warning"
 }

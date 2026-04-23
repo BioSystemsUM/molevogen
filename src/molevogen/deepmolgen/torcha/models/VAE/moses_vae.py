@@ -2,9 +2,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-import torch.utils.data.dataloader
-from torch.utils.data import *
-
 from rdkit import rdBase
 rdBase.DisableLog('rdApp.error')
 

@@ -106,19 +106,20 @@ class latentSpaceMetric(baseMetric):
             with torch.inference_mode(), amp_ctx:
                 for s in range(0, len(seqs), batch_size):
                     batch = seqs[s:s + batch_size]
+                    current_batch_size = len(batch)
 
                     x_prep = model.inputPrep(batch)
                     x = _to_dev(x_prep, dev)
 
                     original_bs = getattr(model, "batchSize", None)
                     need_fix = (original_bs is not None and isinstance(
-                        x, torch.Tensor) and x.shape[0] != original_bs)
+                        x, torch.Tensor) and current_batch_size != original_bs)
                     if need_fix:
-                        model.batchSize = x.shape[0]
+                        model.batchSize = current_batch_size
                         if hasattr(model, "modelEncoder") and hasattr(model.modelEncoder, "batchSize"):
-                            model.modelEncoder.batchSize = x.shape[0]
+                            model.modelEncoder.batchSize = current_batch_size
                         if hasattr(model, "modelDecoder") and hasattr(model.modelDecoder, "batchSize"):
-                            model.modelDecoder.batchSize = x.shape[0]
+                            model.modelDecoder.batchSize = current_batch_size
 
                     try:
                         lat = model.mols2latent(x)
@@ -592,6 +593,7 @@ class fcdMetric(baseMetric):
 
         if not self._try_load_fcd():
             return
+        assert self._fcd is not None
 
         if hasattr(model, 'listSMILEStrain') and model.listSMILEStrain is not None:
             ref_smiles = list(model.listSMILEStrain)

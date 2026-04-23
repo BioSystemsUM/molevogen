@@ -3,24 +3,25 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from molevogen.deepmolgen import smUtils, figures
+from molevogen.deepmolgen import smUtils
 from molevogen.molevo.optimization.problem import chemicalReporter
 from molevogen.molevo.utils.utilities import ls_mixer
 from molevogen.molevo.utils.loadModels import loadGenerativeModels, get_config_from_json
 from molevogen.molevo.optimization import set_default_engine, get_default_engine
 from molevogen.molevo.optimization import EA
-from rdkit import Chem
+
 import torch
 import numpy as np
-import inspyred
 import itertools
 import os
-from time import time
+
 import random
-from random import Random
+
 import warnings
 from datetime import datetime
-warnings.filterwarnings('ignore')
+from typing import Any, cast
+
+warnings.filterwarnings("ignore")
 
 
 def initialize_population(configs):
@@ -47,8 +48,7 @@ def initialize_population(configs):
     # Generate latent vectors from the indivList and fill with random vectors if needed
     init_pop = generateLatentVectors(indivList, model)
     if num_random > 0:
-        random_latents = torch.randn(
-            num_random, model.modelEncoder.latentSize).tolist()
+        random_latents = torch.randn(num_random, model.modelEncoder.latentSize).tolist()
         init_pop += random_latents
 
     return init_pop, model
@@ -60,9 +60,8 @@ def generateLatentVectors(indivList, model):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     init_pop = []
     for b in range(0, len(indivList), model.batchSize):
-        batch = indivList[b:b+model.batchSize]
-        init = model.mols2latent(model.inputPrep(
-            batch).to(device)).detach().cpu().numpy()
+        batch = indivList[b : b + model.batchSize]
+        init = model.mols2latent(model.inputPrep(batch).to(device)).detach().cpu().numpy()
         init_pop += [c.tolist() for c in init]
     return init_pop
 
@@ -74,8 +73,7 @@ def initializeIndivListPercentage(configs, model):
     # Ensure percentage is between 0 and 100
     percentage = max(0, min(100, percentage))
 
-    indivList = smUtils.readSmilesFile(
-        configs["basePath"] + configs["init_pop_path"])
+    indivList = smUtils.readSmilesFile(configs["basePath"] + configs["init_pop_path"])
     num_default = int(configs["init_pop_size"] * (percentage / 100))
     num_random = int(configs["init_pop_size"]) - num_default
 
@@ -88,8 +86,7 @@ def initializeIndivListPercentage(configs, model):
 
 # Fill initialization
 def initializeIndivListFill(configs, model):
-    indivList = smUtils.readSmilesFile(
-        configs["basePath"] + configs["init_pop_path"])
+    indivList = smUtils.readSmilesFile(configs["basePath"] + configs["init_pop_path"])
     indivList = model.notation.fromSMILES(indivList)
 
     num_random = max(0, int(configs["init_pop_size"]) - len(indivList))
@@ -99,7 +96,8 @@ def initializeIndivListFill(configs, model):
 # Clustered initialization
 def initializeIndivListClustered(configs, model):
     smiles_dict, list_of_smiles = smUtils.readSmilesFileClustered(
-        configs["basePath"] + configs["init_pop_path"])
+        configs["basePath"] + configs["init_pop_path"]
+    )
     indivList = []
 
     num_default = min(int(configs["init_pop_size"]), len(list_of_smiles))
@@ -129,7 +127,15 @@ def perturbPop(init_pop, size=100, ratios=5):
     return ls_mixer(init_pop, size, ratios)
 
 
-def savePop(final_pop, configs, objectiveFuncNames, objectiveFunctions, totalGenerations, complete_pop_flag=False, population_metadata=None):
+def savePop(
+    final_pop,
+    configs,
+    objectiveFuncNames,
+    objectiveFunctions,
+    totalGenerations,
+    complete_pop_flag=False,
+    population_metadata=None,
+):
     """
     Optimized savePop function that uses already computed scores instead of recalculating.
     Decodes latent vectors to SMILES only once for efficiency.
@@ -137,36 +143,36 @@ def savePop(final_pop, configs, objectiveFuncNames, objectiveFunctions, totalGen
 
     # Load model only for decoding (no re-evaluation needed!)
     model = loadGenerativeModels(configs)
-    model.batchSize = len(final_pop) if len(
-        final_pop) < configs["init_pop_size"] else configs["init_pop_size"]
+    model.batchSize = (
+        len(final_pop) if len(final_pop) < configs["init_pop_size"] else configs["init_pop_size"]
+    )
     model.modelDecoder.batchSize = model.batchSize
 
     _m = configs["model"]
     _mname = (_m[0] if isinstance(_m, list) else str(_m)).replace("_prior", "")
     if complete_pop_flag:
-        destFile = configs["resultsPath"] + \
-            "{:s}_COMPLETE_{:s}.csv".format(_mname, configs["time"])
+        destFile = configs["resultsPath"] + "{:s}_COMPLETE_{:s}.csv".format(_mname, configs["time"])
     else:
-        destFile = configs["resultsPath"] + \
-            "{:s}_FINAL_{:s}.csv".format(_mname, configs["time"])
+        destFile = configs["resultsPath"] + "{:s}_FINAL_{:s}.csv".format(_mname, configs["time"])
 
-    with open(destFile, 'w') as f:
+    with open(destFile, "w") as f:
         # Write header
         if complete_pop_flag:
-            f.write("SMILES;Generation;Evaluations;"+objectiveFuncNames+"\n")
+            f.write("SMILES;Generation;Evaluations;" + objectiveFuncNames + "\n")
         else:
-            f.write("SMILES;"+objectiveFuncNames+"\n")
+            f.write("SMILES;" + objectiveFuncNames + "\n")
 
         # Decode all latent vectors to SMILES in one batch (efficient!)
-        listLatents = [getattr(solut, 'variables', getattr(
-            solut, 'values', solut)) for solut in final_pop]
+        listLatents = [
+            getattr(solut, "variables", getattr(solut, "values", solut)) for solut in final_pop
+        ]
         temperature = configs.get("temperature", 0.5)
         listSMILES = model.latent2smiles(np.array(listLatents), temperature=temperature)
 
         # Check if we have stored objectives or need to evaluate
         has_stored_objectives = all(
-            (hasattr(sol, 'objectives') and sol.objectives is not None) or
-            (hasattr(sol, 'fitness') and sol.fitness is not None)
+            (hasattr(sol, "objectives") and sol.objectives is not None)
+            or (hasattr(sol, "fitness") and sol.fitness is not None)
             for sol in final_pop
         )
 
@@ -180,12 +186,12 @@ def savePop(final_pop, configs, objectiveFuncNames, objectiveFunctions, totalGen
             use_evaluation = True
         else:
             # Has stored objectives - use them (EA evolution case)
-            print(f"Using stored objectives from evolution (no re-evaluation needed)")
+            print("Using stored objectives from evolution (no re-evaluation needed)")
             use_evaluation = False
 
         pop = []
         skipped_count = 0
-        n_expected_cols = len(objectiveFuncNames.split(';'))
+        n_expected_cols = len(objectiveFuncNames.split(";"))
 
         for i, solution in enumerate(final_pop):
             if use_evaluation and listScores is not None:
@@ -193,23 +199,23 @@ def savePop(final_pop, configs, objectiveFuncNames, objectiveFunctions, totalGen
                 stored_objectives = listScores[i]
             else:
                 # Use ALREADY COMPUTED scores from evolution (EA case)
-                if hasattr(solution, 'objectives') and solution.objectives is not None:
+                if hasattr(solution, "objectives") and solution.objectives is not None:
                     stored_objectives = solution.objectives
-                elif hasattr(solution, 'fitness') and solution.fitness is not None:
+                elif hasattr(solution, "fitness") and solution.fitness is not None:
                     stored_objectives = solution.fitness
                 else:
-                    smiles_info = listSMILES[i] if i < len(
-                        listSMILES) else 'N/A'
+                    smiles_info = listSMILES[i] if i < len(listSMILES) else "N/A"
                     print(
-                        f"Warning: No stored objectives found for solution {i} (SMILES: {smiles_info}), skipping...")
+                        f"Warning: No stored objectives found for solution {i} (SMILES: {smiles_info}), skipping..."
+                    )
                     skipped_count += 1
                     continue
 
             pop.append(listSMILES[i])
 
             # Check for component scores (SO mode with AggregatedSum)
-            solution_attrs = getattr(solution, 'attributes', {}) or {}
-            component_scores = solution_attrs.get('component_scores', None)
+            solution_attrs = getattr(solution, "attributes", {}) or {}
+            component_scores = solution_attrs.get("component_scores", None)
 
             if component_scores is not None and len(component_scores) == n_expected_cols:
                 # Use individual component scores for CSV columns
@@ -220,7 +226,11 @@ def savePop(final_pop, configs, objectiveFuncNames, objectiveFunctions, totalGen
                 a = []
                 for j, score in enumerate(stored_objectives):
                     val = float(score)
-                    if objectiveFunctions and j < len(objectiveFunctions) and getattr(objectiveFunctions[j], 'maximize', False):
+                    if (
+                        objectiveFunctions
+                        and j < len(objectiveFunctions)
+                        and getattr(objectiveFunctions[j], "maximize", False)
+                    ):
                         val = abs(val)  # Reverse JMetal negation for maximization objectives
                     a.append(str(val))
 
@@ -235,30 +245,28 @@ def savePop(final_pop, configs, objectiveFuncNames, objectiveFunctions, totalGen
                     generation, evaluations = population_metadata[i]
                 else:
                     # Fall back to solution attributes
-                    solution_attrs = getattr(solution, 'attributes', {})
-                    generation = solution_attrs.get('generation', -1)
-                    evaluations = solution_attrs.get('evaluations', -1)
+                    solution_attrs = getattr(solution, "attributes", {})
+                    generation = solution_attrs.get("generation", -1)
+                    evaluations = solution_attrs.get("evaluations", -1)
 
-                f.write(
-                    f"{listSMILES[i]};{generation};{evaluations};{';'.join(a)}\n")
+                f.write(f"{listSMILES[i]};{generation};{evaluations};{';'.join(a)}\n")
             else:
-                f.write(str(listSMILES[i])+";"+";".join(a)+"\n")
+                f.write(str(listSMILES[i]) + ";" + ";".join(a) + "\n")
 
     # Record generation count
-    with open(configs["resultsPath"]+"generations.txt", "a") as f:
-        f.write(str(totalGenerations)+";" + configs["time"] + "\n")
+    with open(configs["resultsPath"] + "generations.txt", "a") as f:
+        f.write(str(totalGenerations) + ";" + configs["time"] + "\n")
 
     if skipped_count > 0:
         print(f"Skipped {skipped_count} molecules due to missing objectives")
-    print(
-        f"Saved {len(pop)} molecules to {destFile} using stored scores (no re-evaluation)")
+    print(f"Saved {len(pop)} molecules to {destFile} using stored scores (no re-evaluation)")
     return destFile
 
 
 def run_EA_pipeline(configs, objective):
 
     # set_default_engine('inspyred')
-    set_default_engine('jmetal')
+    set_default_engine("jmetal")
 
     # Read configurations
     generations = configs["generations"]
@@ -278,18 +286,20 @@ def run_EA_pipeline(configs, objective):
     problem, objectiveFuncNames, objectiveFunctions = objective(configs)
 
     # Initialize EA - pass model through factory
-    ea = EA(problem,
-            initial_population=init_pop,
-            max_generations=generations,
-            mp=False,
-            visualizer=False,
-            algorithm=algorithm,
-            batched=True,
-            configs=configs,
-            model=trained_gen_model)
+    ea = EA(
+        problem,
+        initial_population=init_pop,
+        max_generations=generations,
+        mp=False,
+        visualizer=False,
+        algorithm=algorithm,
+        batched=True,
+        configs=configs,
+        model=trained_gen_model,
+    )
 
     # Run EA - accept multiple return formats from different engine wrappers
-    result = ea.run()
+    result = cast(Any, ea.run())
 
     final_pop = None
     population_complete = None
@@ -315,64 +325,75 @@ def run_EA_pipeline(configs, objective):
 
     # Generations calculation (safe fallback)
     try:
+        ea_any = cast(Any, ea)
         if get_default_engine() == "jmetal":
             totalGenerations = int(
-                ea.termination_criterion.evaluations / ea.population_size)
+                ea_any.termination_criterion.evaluations / ea_any.population_size
+            )
         else:
             totalGenerations = ea.max_generations
     except Exception:
-        totalGenerations = configs.get(
-            "generations", getattr(ea, "max_generations", None))
+        totalGenerations = configs.get("generations", getattr(ea, "max_generations", None))
 
     # Save final population
-    destFile = savePop(final_pop, configs, objectiveFuncNames,
-                       objectiveFunctions, totalGenerations)
+    destFile = savePop(final_pop, configs, objectiveFuncNames, objectiveFunctions, totalGenerations)
 
     # Save complete population and stats if present
     if population_complete is not None:
-        savePop(population_complete, configs, objectiveFuncNames,
-                objectiveFunctions, totalGenerations, complete_pop_flag=True, population_metadata=population_metadata)
+        savePop(
+            population_complete,
+            configs,
+            objectiveFuncNames,
+            objectiveFunctions,
+            totalGenerations,
+            complete_pop_flag=True,
+            population_metadata=population_metadata,
+        )
 
         # write stats only if present
         if stats:
             _model = configs.get("model", "")
-            model_name = (_model[0] if isinstance(_model, list) else str(_model)).replace("_prior", "")
+            model_name = (_model[0] if isinstance(_model, list) else str(_model)).replace(
+                "_prior", ""
+            )
             time_tag = configs.get("time")
-            stats_path = os.path.join(
-                configs["resultsPath"], f"{model_name}_{time_tag}__stats.pkl")
+            stats_path = os.path.join(configs["resultsPath"], f"{model_name}_{time_tag}__stats.pkl")
             with open(stats_path, "wb") as f:
                 pickle.dump(stats, f)
 
         # Save evolution timeline and failure data for publication analysis
         # This critical data can only be captured during evolution
-        if hasattr(ea, 'population_observer'):
-            observer = ea.population_observer
+        ea_any = cast(Any, ea)
+        if hasattr(ea_any, "population_observer"):
+            observer = ea_any.population_observer
             evolution_data = {
-                'timeline': getattr(observer, 'evolution_timeline', []),
-                'evaluation_failures': getattr(observer, 'evaluation_failures', {}),
-                'generation_metadata': getattr(observer, 'generation_metadata', []),
-                'pareto_front_history': getattr(observer, 'pareto_front_history', []),
-                'molecular_diversity_history': getattr(observer, 'molecular_diversity_history', []),
-                'config_snapshot': {
-                    'population_size': configs.get('init_pop_size', 20),
-                    'generations': configs.get('generations', 3),
-                    'algorithm': configs.get('algorithm', 'NSGAIII'),
-                    'model': configs.get('model', 'unknown')
-                }
+                "timeline": getattr(observer, "evolution_timeline", []),
+                "evaluation_failures": getattr(observer, "evaluation_failures", {}),
+                "generation_metadata": getattr(observer, "generation_metadata", []),
+                "pareto_front_history": getattr(observer, "pareto_front_history", []),
+                "molecular_diversity_history": getattr(observer, "molecular_diversity_history", []),
+                "config_snapshot": {
+                    "population_size": configs.get("init_pop_size", 20),
+                    "generations": configs.get("generations", 3),
+                    "algorithm": configs.get("algorithm", "NSGAIII"),
+                    "model": configs.get("model", "unknown"),
+                },
             }
 
             _model = configs.get("model", "")
-            model_name = (_model[0] if isinstance(_model, list) else str(_model)).replace("_prior", "")
+            model_name = (_model[0] if isinstance(_model, list) else str(_model)).replace(
+                "_prior", ""
+            )
             time_tag = configs.get("time")
             evolution_path = os.path.join(
-                configs["resultsPath"], f"{model_name}_{time_tag}__evolution_data.pkl")
+                configs["resultsPath"], f"{model_name}_{time_tag}__evolution_data.pkl"
+            )
             with open(evolution_path, "wb") as f:
                 pickle.dump(evolution_data, f)
-            print(
-                f"Saved evolution timeline and failure data to {evolution_path}")
+            print(f"Saved evolution timeline and failure data to {evolution_path}")
 
     # Generate HTML report (opt-out via generate_report: false in config)
-    if configs.get('generate_report', True):
+    if configs.get("generate_report", True):
         try:
             generate_ea_report(configs)
         except Exception as e:
@@ -413,12 +434,17 @@ def generate_ea_report(configs):
     out_stem = f"report_{model_name}_{time_tag}"
 
     cmd = [
-        sys.executable, "-m", "nbconvert",
-        "--to", "html",
+        sys.executable,
+        "-m",
+        "nbconvert",
+        "--to",
+        "html",
         "--execute",
         "--ExecutePreprocessor.timeout=600",
-        "--output", out_stem,
-        "--output-dir", str(results_dir),
+        "--output",
+        out_stem,
+        "--output-dir",
+        str(results_dir),
         str(cp_file),
     ]
 
@@ -426,7 +452,7 @@ def generate_ea_report(configs):
     env = os.environ.copy()
     env["EA_RESULTS_DIR"] = str(results_dir)
 
-    print(f"Generating EA report...")
+    print("Generating EA report...")
     result = subprocess.run(cmd, env=env, capture_output=True, text=True)
 
     if result.returncode != 0:
@@ -444,24 +470,27 @@ def generate_ea_report(configs):
     return str(results_dir / f"{out_stem}.html")
 
 
-if __name__ == '__main__' and True:
+if __name__ == "__main__" and True:
     from molevogen.molevo import caseStudies
 
     # Set seeds
     seed = 41
     random.seed(seed)
-    os.environ['PYTHONHASHSEED'] = str(seed)
+    os.environ["PYTHONHASHSEED"] = str(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
     import tensorflow as tf
+
     try:
         tf.random.set_seed(seed)
     except AttributeError:
         tf.compat.v1.set_random_seed(seed)
 
-    configPath = "/home/malves/phd/code/sweetea/sweetea/configs/tartarus/SMILES_VAE_configs_test.json"
+    configPath = (
+        "/home/malves/phd/code/sweetea/sweetea/configs/tartarus/SMILES_VAE_configs_test.json"
+    )
 
     configs = get_config_from_json(configPath)
     if configs is None:

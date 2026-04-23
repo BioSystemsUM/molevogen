@@ -1,27 +1,12 @@
-import sys
-import os
-
 import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-import torch.optim as optim
-from torch.optim.lr_scheduler import _LRScheduler
-import torch.utils.data.dataloader
-from torch.nn.utils.rnn import pack_padded_sequence
-#import torch.utils.data.TensorDataset
-from torch.utils.data import *
-
-import random
-import math
-
 
 from rdkit import rdBase
-rdBase.DisableLog('rdApp.error')
-
 from .torch_ae import torchAE
 
-
+rdBase.DisableLog('rdApp.error')
 
 class joaoAE(torchAE):
     def __init__(self, **kwargs):

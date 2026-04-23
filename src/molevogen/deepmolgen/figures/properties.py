@@ -1,7 +1,7 @@
 import os
 import numpy as np
 import matplotlib.pyplot as plt
-import seaborn as sns
+from matplotlib import colormaps
 
 
 def plot_molecular_properties_evolution(results_dict, save_path=None):
@@ -272,7 +272,7 @@ def plot_dual_molecular_properties(results_dict, save_path=None):
                 epoch = int(key.split('_')[-1])
                 epochs.append(epoch)
                 dual_data.append(metrics["molecular_properties_dual"])
-            except:
+            except ValueError:
                 continue
 
     if not dual_data:
@@ -539,10 +539,10 @@ def plot_raincloud_molecular_distributions(results_dict, epoch=None, save_path=N
 
         # Statistical test (Mann-Whitney U for non-parametric comparison)
         try:
-            stat, p_value = stats.mannwhitneyu(
+            _, p_value = stats.mannwhitneyu(
                 tfl_values, gen_values, alternative='two-sided')
             p_text = f'p={p_value:.2e}' if p_value < 0.001 else f'p={p_value:.3f}'
-        except:
+        except Exception:
             p_text = 'p=N/A'
 
         # Add statistics text
@@ -577,7 +577,6 @@ def plot_multi_epoch_raincloud_distributions(results_dict, save_path=None):
     Create raincloud plots showing TFL dataset vs multiple epochs of generated molecules
     TFL distribution is shown once, generated distributions from all available epochs are overlaid
     """
-    from scipy import stats
 
     # Find all epochs with molecular_properties_dual data containing detailed distributions
     epoch_data = {}
@@ -597,7 +596,7 @@ def plot_multi_epoch_raincloud_distributions(results_dict, save_path=None):
                     # Store TFL data (same across all epochs)
                     if tfl_data is None:
                         tfl_data = dual_data['tfl_molecules_data']
-                except:
+                except ValueError:
                     continue
 
     if not epoch_data or tfl_data is None:
@@ -617,7 +616,7 @@ def plot_multi_epoch_raincloud_distributions(results_dict, save_path=None):
 
     # Color scheme: TFL is red, generated epochs use a color gradient
     tfl_color = '#FF6347'  # Tomato for TFL
-    gen_colors = plt.cm.viridis(np.linspace(0.2, 0.8, len(available_epochs)))
+    gen_colors = colormaps['viridis'](np.linspace(0.2, 0.8, len(available_epochs)))
 
     for i, (prop, prop_name) in enumerate(zip(properties, property_names)):
         ax = axes[i]

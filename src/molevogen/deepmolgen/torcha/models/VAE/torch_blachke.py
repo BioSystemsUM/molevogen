@@ -2,17 +2,11 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-import torch.utils.data.dataloader
-
-from torch.utils.data import *
-
-
-
 from rdkit import rdBase
-rdBase.DisableLog('rdApp.error')
-
 
 from .torch_vae import torchVAE
+
+rdBase.DisableLog('rdApp.error')
 
 class torchBlaschke(torchVAE):
     def __init__(self, **kwargs):

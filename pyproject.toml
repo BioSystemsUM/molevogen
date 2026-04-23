@@ -113,7 +113,34 @@ extend-exclude = "(\\.eggs|\\.git|\\.hg|\\.mypy_cache|\\.tox|\\.venv|build|dist|
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-exclude = ["src/molevogen/molevo/predictiveModels/**"]
+src = ["src"]
+exclude = [
+    ".git",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".venv",
+    "venv",
+    "env",
+    ".conda",
+    "miniconda3",
+    "build",
+    "dist",
+    "src/molevogen/molevo/predictiveModels/**",
+    "**/site-packages/**",
+    "**/.conda/**",
+    "**/miniconda3/**",
+    "**/envs/**",
+    "**/lib/**",
+    "**/bin/**",
+]
+extend-exclude = [
+    "**/site-packages/**",
+    "**/.conda/**",
+    "**/miniconda3/**",
+    "**/envs/**",
+]
 
 [tool.ruff.lint.per-file-ignores]
 # Notebook cells share state across cells; ruff extension may not track cross-cell names
@@ -170,38 +197,6 @@ ignore-paths = ["src/molevogen/molevo/predictiveModels"]
 
 [tool.pylint.format]
 max-line-length = 100
-
-# Pyright/Pylance configuration for VS Code
-[tool.pyright]
-include = ["src"]
-ignore = [
-    "**/node_modules",
-    "**/__pycache__",
-    "**/*_ori.py",
-    "**/results",
-    "**/h37rv_reg_deployment",
-    "src/molevogen/molevo/predictiveModels/**",
-]
-reportMissingImports = true
-reportMissingTypeStubs = false
-# Suppress nn.Module.__setattr__ false positives and related type noise
-reportArgumentType = false
-reportAttributeAccessIssue = false
-reportOptionalMemberAccess = false
-reportOptionalCall = false
-reportOptionalIterable = false
-reportReturnType = false
-reportAssignmentType = false
-reportIndexIssue = false
-reportCallIssue = false
-reportUnknownMemberType = false
-reportUnknownVariableType = false
-reportUnknownArgumentType = false
-reportGeneralTypeIssues = false
-reportOptionalSubscript = false
-pythonVersion = "3.11"
-typeCheckingMode = "basic"
-stubPath = ""
 
 # MyPy configuration
 [tool.mypy]

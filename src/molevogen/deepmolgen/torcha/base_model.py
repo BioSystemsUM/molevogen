@@ -1,14 +1,12 @@
 from molevogen.deepmolgen import representations as molReps
-import torch
 import torch.nn as nn
-from os import sys
-import os
-from typing import Optional, cast
 
-from torch.utils.data import DataLoader, Dataset
+from typing import Any, Optional, cast
+
 
 from rdkit import rdBase
-rdBase.DisableLog('rdApp.error')
+
+rdBase.DisableLog("rdApp.error")
 
 
 class baseModel(nn.Module):  # Explicitly inherit from nn.Module
@@ -21,7 +19,8 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
         self.charToInt = self.notation.charToInt
         self.charSetLength = self.notation.charSetLength
         self.model: Optional[nn.Module] = None
-        self.modelDecoder: Optional[nn.Module] = None
+        self.modelEncoder: Any = None
+        self.modelDecoder: Any = None
         self.latentSize: int = 16  # Default value, subclasses should override
 
     def getShape(self):
@@ -41,21 +40,20 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
         if sizes mismatch. This helps catch cases where a saved decoder was
         built with a different vocabulary size than the current notation.
         """
-        if not hasattr(self, 'modelDecoder') or self.modelDecoder is None:
+        if not hasattr(self, "modelDecoder") or self.modelDecoder is None:
             return
 
         # Create a small dummy latent batch
         try:
             import torch
-            device = 'cuda' if torch.cuda.is_available() else 'cpu'
-            latent = torch.zeros(
-                (1, getattr(self, 'latentSize', 16))).to(device)
+
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            latent = torch.zeros((1, getattr(self, "latentSize", 16))).to(device)
 
             if not callable(self.modelDecoder):
-                raise TypeError(
-                    f"modelDecoder is not callable (type={type(self.modelDecoder)})")
+                raise TypeError(f"modelDecoder is not callable (type={type(self.modelDecoder)})")
 
-            if hasattr(self.modelDecoder, 'eval'):
+            if hasattr(self.modelDecoder, "eval"):
                 self.modelDecoder.eval()
 
             with torch.no_grad():
@@ -72,8 +70,9 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
 
                 if out is not None:
                     # Output is expected to be (batch, seq_len, vocab)
-                    if hasattr(out, 'shape'):
-                        vocab_dim = out.shape[-1]
+                    if hasattr(out, "shape"):
+                        out_t = cast(Any, out)
+                        vocab_dim = out_t.shape[-1]
                         if vocab_dim != self.notation.charSetLength:
                             raise ValueError(
                                 f"Decoder output vocab size ({vocab_dim}) does not match notation.charSetLength ({self.notation.charSetLength}).\n"
@@ -83,8 +82,10 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
         except Exception:
             # Do not fail hard on validation; just emit a warning.
             import warnings
+
             warnings.warn(
-                'Could not fully validate decoder vocab size; model may still be incompatible.')
+                "Could not fully validate decoder vocab size; model may still be incompatible."
+            )
 
     def validate_decoder_vocab_strict(self):
         """Strict validation of decoder output dimensionality.
@@ -95,28 +96,28 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
         loading a model where we must ensure the decoder and notation are
         exactly compatible.
         """
-        if not hasattr(self, 'modelDecoder') or self.modelDecoder is None:
-            raise ValueError('No modelDecoder available for strict validation')
+        if not hasattr(self, "modelDecoder") or self.modelDecoder is None:
+            raise ValueError("No modelDecoder available for strict validation")
 
         import torch
+
         # Detect actual device from the decoder's parameters rather than assuming CUDA
         try:
             device = next(self.modelDecoder.parameters()).device
         except StopIteration:
-            device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+            device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
         # Tiny latent vector for a forward pass
-        latent = torch.zeros((1, getattr(self, 'latentSize', 16))).to(device)
+        latent = torch.zeros((1, getattr(self, "latentSize", 16))).to(device)
 
         if not callable(self.modelDecoder):
-            raise TypeError(
-                f"modelDecoder is not callable (type={type(self.modelDecoder)})")
+            raise TypeError(f"modelDecoder is not callable (type={type(self.modelDecoder)})")
 
-        if hasattr(self.modelDecoder, 'eval'):
+        if hasattr(self.modelDecoder, "eval"):
             self.modelDecoder.eval()
 
         # Temporarily set batchSize=1 for decoders that hardcode it in reshape
-        orig_batch_size = getattr(self.modelDecoder, 'batchSize', None)
+        orig_batch_size = getattr(self.modelDecoder, "batchSize", None)
         if orig_batch_size is not None:
             self.modelDecoder.batchSize = 1
 
@@ -124,8 +125,7 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
             out = None
             # Build a dummy target in case the decoder needs teacher-forcing input.
             # Shape: (1, strLength) filled with padding index (or 0).
-            pad_idx = getattr(getattr(self, 'notation', None), 'padInt', 0) or 0
-            str_len = getattr(self, 'strLength', 64)
+            str_len = getattr(self, "strLength", 64)
             dummy_target = torch.zeros((1, str_len), dtype=torch.long, device=device)
 
             # Try common call signatures; if none work, raise
@@ -138,14 +138,15 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
                     try:
                         out = self.modelDecoder(latent)
                     except Exception as e:
-                        raise RuntimeError(
-                            f'Decoder forward failed during strict validation: {e}')
+                        raise RuntimeError(f"Decoder forward failed during strict validation: {e}")
 
-            if out is None or not hasattr(out, 'shape'):
+            if out is None or not hasattr(out, "shape"):
                 raise RuntimeError(
-                    'Decoder forward returned non-tensor or no output; cannot validate strictly')
+                    "Decoder forward returned non-tensor or no output; cannot validate strictly"
+                )
 
-            vocab_dim = out.shape[-1]
+            out_t = cast(Any, out)
+            vocab_dim = out_t.shape[-1]
             if vocab_dim != self.notation.charSetLength:
                 raise ValueError(
                     f"Decoder output vocab size ({vocab_dim}) does not match notation.charSetLength ({self.notation.charSetLength}).\n"

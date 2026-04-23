@@ -78,6 +78,8 @@ class mtbMetric(baseMetric):
             }
 
         try:
+            if self.predictor is None:
+                raise RuntimeError("MTB predictor failed to initialize")
             predictions = self.predictor.predict(valid_smiles)
 
             h37rv_probs = list(predictions['h37rv'])

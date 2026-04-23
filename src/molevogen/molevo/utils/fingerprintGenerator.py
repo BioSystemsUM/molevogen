@@ -7,14 +7,22 @@ Created on Wed Feb 27 15:36:08 2019
 
 import pandas as pd
 import numpy as np
+from typing import Any, cast
 from rdkit import Chem, DataStructs
-from rdkit.Chem import rdMolDescriptors, rdFingerprintGenerator, MACCSkeys, rdReducedGraphs, rdmolops
+from rdkit.Chem import (
+    rdMolDescriptors,
+    rdFingerprintGenerator,
+    MACCSkeys,
+    rdReducedGraphs,
+    rdmolops,
+)
 from rdkit.Chem.Fingerprints import FingerprintMols
 from rdkit.Chem.Pharm2D import Gobbi_Pharm2D, Generate
 
+_MACCSkeys = cast(Any, MACCSkeys)
 
-class fingerprintGenerator():
 
+class fingerprintGenerator:
     """
     Class to generate fingerprints with RDKit
 
@@ -22,7 +30,7 @@ class fingerprintGenerator():
     Topological and RDK fingerprints giving the same results???? Maybe not
     """
 
-    def __init__(self, smiles_list, class_list=[], fpt_type='morgan'):
+    def __init__(self, smiles_list, class_list=[], fpt_type="morgan"):
         """
         Class to generate multiple RDKit fingerprint types.
 
@@ -42,11 +50,10 @@ class fingerprintGenerator():
         """
 
         if len(smiles_list) == len(class_list):
-            self.dataset = pd.DataFrame(
-                {'Smiles': smiles_list, 'Class': class_list})
+            self.dataset = pd.DataFrame({"Smiles": smiles_list, "Class": class_list})
             self.labeled = True
         else:
-            self.dataset = pd.DataFrame({'Smiles': smiles_list})
+            self.dataset = pd.DataFrame({"Smiles": smiles_list})
             self.labeled = False
 
         self.fpt_type = fpt_type
@@ -55,19 +62,21 @@ class fingerprintGenerator():
             self.labels_list = self.dataset.Class.tolist()
 
     def _get_first_smile(self, smile):
-        return smile.split(';')[0]
+        return smile.split(";")[0]
 
     def _convert_numpy_to_list(self, np_array):
         return np_array.tolist()
 
     # Morgan Fingerprints (Circular Fingerprints)
 
-    def _getMorganFingerprint(self, molecule: str, radius: int = 2, nBits: int = 1024) -> np.ndarray:
+    def _getMorganFingerprint(
+        self, molecule: str, radius: int = 2, nBits: int = 1024
+    ) -> np.ndarray:
         try:
             gen = rdFingerprintGenerator.GetMorganGenerator(radius=radius, fpSize=nBits)
             arr = gen.GetFingerprintAsNumPy(Chem.MolFromSmiles(str(molecule))).astype(float)
-        except Exception as e:
-            print('error in smile: ' + str(molecule))
+        except Exception:
+            print("error in smile: " + str(molecule))
             arr = np.full(nBits, np.nan)
         return arr
 
@@ -76,11 +85,10 @@ class fingerprintGenerator():
     def _getTopologicalFingerprint(self, molecule: str) -> np.ndarray:
         try:
             arr = np.zeros((1,))
-            desc = FingerprintMols.FingerprintMol(
-                Chem.MolFromSmiles(str(molecule)))
+            desc = FingerprintMols.FingerprintMol(Chem.MolFromSmiles(str(molecule)))
             DataStructs.ConvertToNumpyArray(desc, arr)
-        except Exception as e:
-            print('error in smile: ' + str(molecule))
+        except Exception:
+            print("error in smile: " + str(molecule))
             arr = np.full(1, np.nan)
         return arr
 
@@ -89,11 +97,10 @@ class fingerprintGenerator():
     def _rdkitFingerprint(self, molecule: str) -> np.ndarray:
         try:
             arr = np.zeros((1,))
-            desc = FingerprintMols.GetRDKFingerprint(
-                Chem.MolFromSmiles(str(molecule)))
+            desc = FingerprintMols.GetRDKFingerprint(Chem.MolFromSmiles(str(molecule)))
             DataStructs.ConvertToNumpyArray(desc, arr)
-        except Exception as e:
-            print('error in smile: ' + str(molecule))
+        except Exception:
+            print("error in smile: " + str(molecule))
             arr = np.full(1, np.nan)
         return arr
 
@@ -102,11 +109,10 @@ class fingerprintGenerator():
     def _layeredFingerprint(self, molecule: str) -> np.ndarray:
         try:
             arr = np.zeros((1,))
-            desc = rdmolops.LayeredFingerprint(
-                Chem.MolFromSmiles(str(molecule)))
+            desc = rdmolops.LayeredFingerprint(Chem.MolFromSmiles(str(molecule)))
             DataStructs.ConvertToNumpyArray(desc, arr)
-        except Exception as e:
-            print('error in smile: ' + str(molecule))
+        except Exception:
+            print("error in smile: " + str(molecule))
             arr = np.full(1, np.nan)
         return arr
 
@@ -115,10 +121,10 @@ class fingerprintGenerator():
     def _maccsKeys(self, molecule: str) -> np.ndarray:
         try:
             arr = np.zeros((1,))
-            desc = MACCSkeys.GenMACCSKeys(Chem.MolFromSmiles(str(molecule)))
+            desc = _MACCSkeys.GenMACCSKeys(Chem.MolFromSmiles(str(molecule)))
             DataStructs.ConvertToNumpyArray(desc, arr)
-        except Exception as e:
-            print('error in smile: ' + str(molecule))
+        except Exception:
+            print("error in smile: " + str(molecule))
             arr = np.full(1, np.nan)
         return arr
 
@@ -128,10 +134,11 @@ class fingerprintGenerator():
         try:
             arr = np.zeros((nBits,))
             desc = rdMolDescriptors.GetHashedAtomPairFingerprintAsBitVect(
-                Chem.MolFromSmiles(str(molecule)), nBits)
+                Chem.MolFromSmiles(str(molecule)), nBits
+            )
             DataStructs.ConvertToNumpyArray(desc, arr)
-        except Exception as e:
-            print('error in smile: ' + str(molecule))
+        except Exception:
+            print("error in smile: " + str(molecule))
             arr = np.full(nBits, np.nan)
         return arr
 
@@ -140,10 +147,11 @@ class fingerprintGenerator():
         try:
             arr = np.zeros((nBits,))
             desc = rdMolDescriptors.GetHashedTopologicalTorsionFingerprintAsBitVect(
-                Chem.MolFromSmiles(str(molecule)), nBits)
+                Chem.MolFromSmiles(str(molecule)), nBits
+            )
             DataStructs.ConvertToNumpyArray(desc, arr)
-        except Exception as e:
-            print('error in smile: ' + str(molecule))
+        except Exception:
+            print("error in smile: " + str(molecule))
             arr = np.full(nBits, np.nan)
         return arr
 
@@ -151,10 +159,11 @@ class fingerprintGenerator():
     def _pharmacophore2DFingerprint(self, molecule: str) -> np.ndarray:
         try:
             desc = Generate.Gen2DFingerprint(
-                Chem.MolFromSmiles(str(molecule)), Gobbi_Pharm2D.factory)
+                Chem.MolFromSmiles(str(molecule)), Gobbi_Pharm2D.factory
+            )
             arr = np.array(desc)
-        except Exception as e:
-            print('error in smile: ' + str(molecule))
+        except Exception:
+            print("error in smile: " + str(molecule))
             arr = np.full(1, np.nan)
         return arr
 
@@ -163,11 +172,11 @@ class fingerprintGenerator():
         try:
             mol = Chem.MolFromSmiles(str(molecule))
             desc = Generate.Gen2DFingerprint(
-                mol, Gobbi_Pharm2D.factory, dMat=Chem.Get3DDistanceMatrix(mol))
+                mol, Gobbi_Pharm2D.factory, dMat=Chem.Get3DDistanceMatrix(mol)
+            )
             arr = np.array(desc)
-        except Exception as e:
-            print('error in smile: ' + str(molecule))
-            print(e)
+        except Exception:
+            print("error in smile: " + str(molecule))
             arr = np.full(1, np.nan)
         return arr
 
@@ -176,64 +185,53 @@ class fingerprintGenerator():
 
     def _extendedReducedGraphs(self, molecule: str) -> np.ndarray:
         try:
-            desc = rdReducedGraphs.GetErGFingerprint(
-                Chem.MolFromSmiles(str(molecule)))
+            desc = rdReducedGraphs.GetErGFingerprint(Chem.MolFromSmiles(str(molecule)))
             arr = np.array(desc)
-        except Exception as e:
-            print('error in smile: ' + str(molecule))
+        except Exception:
+            print("error in smile: " + str(molecule))
             arr = np.full(1, np.nan)
         return arr
 
     def getFingerprintsDataset(self):
 
         dataset = self.dataset
-        if self.fpt_type == 'morgan':
-            dataset['ECFP'] = dataset['Smiles'].map(
-                self._getMorganFingerprint).tolist()
-        elif self.fpt_type == 'topological':
-            dataset['ECFP'] = dataset['Smiles'].map(
-                self._getTopologicalFingerprint).tolist()
-        elif self.fpt_type == 'rdkit':
-            dataset['ECFP'] = dataset['Smiles'].map(
-                self._rdkitFingerprint).tolist()
-        elif self.fpt_type == 'layered':
-            dataset['ECFP'] = dataset['Smiles'].map(
-                self._layeredFingerprint).tolist()
-        elif self.fpt_type == 'maccs':
-            dataset['ECFP'] = dataset['Smiles'].map(
-                self._maccsKeys).tolist()
-        elif self.fpt_type == 'atomPairs':
-            dataset['ECFP'] = dataset['Smiles'].map(
-                self._atomPairsDescriptors).tolist()
-        elif self.fpt_type == 'topTorsions':
-            dataset['ECFP'] = dataset['Smiles'].map(
-                self._topologicalTorsions).tolist()
-        elif self.fpt_type == '2DPharm':
-            dataset['ECFP'] = dataset['Smiles'].map(
-                self._pharmacophore2DFingerprint).tolist()
-        elif self.fpt_type == '3DPharm':
-            dataset['ECFP'] = dataset['Smiles'].map(
-                self._pharmacophore3DFingerprint).tolist()
-        elif self.fpt_type == 'ergraphs':
-            dataset['ECFP'] = dataset['Smiles'].map(
-                self._extendedReducedGraphs).tolist()
+        if self.fpt_type == "morgan":
+            dataset["ECFP"] = dataset["Smiles"].map(self._getMorganFingerprint).tolist()
+        elif self.fpt_type == "topological":
+            dataset["ECFP"] = dataset["Smiles"].map(self._getTopologicalFingerprint).tolist()
+        elif self.fpt_type == "rdkit":
+            dataset["ECFP"] = dataset["Smiles"].map(self._rdkitFingerprint).tolist()
+        elif self.fpt_type == "layered":
+            dataset["ECFP"] = dataset["Smiles"].map(self._layeredFingerprint).tolist()
+        elif self.fpt_type == "maccs":
+            dataset["ECFP"] = dataset["Smiles"].map(self._maccsKeys).tolist()
+        elif self.fpt_type == "atomPairs":
+            dataset["ECFP"] = dataset["Smiles"].map(self._atomPairsDescriptors).tolist()
+        elif self.fpt_type == "topTorsions":
+            dataset["ECFP"] = dataset["Smiles"].map(self._topologicalTorsions).tolist()
+        elif self.fpt_type == "2DPharm":
+            dataset["ECFP"] = dataset["Smiles"].map(self._pharmacophore2DFingerprint).tolist()
+        elif self.fpt_type == "3DPharm":
+            dataset["ECFP"] = dataset["Smiles"].map(self._pharmacophore3DFingerprint).tolist()
+        elif self.fpt_type == "ergraphs":
+            dataset["ECFP"] = dataset["Smiles"].map(self._extendedReducedGraphs).tolist()
         else:
-            print('Invalid fingerprint name!')
+            print("Invalid fingerprint name!")
             return pd.DataFrame()
 
-        ecfp_df = dataset['ECFP'].apply(pd.Series)
-        ecfp_df = ecfp_df.rename(columns=lambda x: 'FPT_' + str(x+1))
-        dataset = pd.concat([dataset, ecfp_df], axis=1).drop(['ECFP'], axis=1)
+        ecfp_df = dataset["ECFP"].apply(pd.Series)
+        ecfp_df = ecfp_df.rename(columns=lambda x: "FPT_" + str(x + 1))
+        dataset = pd.concat([dataset, ecfp_df], axis=1).drop(["ECFP"], axis=1)
         # print('Dataset dimensions: ', dataset.shape)
         return dataset
 
 
-if __name__ == '__main__':
-    df = pd.read_csv('dataset_last_version2.csv', sep=';', header=0)
+if __name__ == "__main__":
+    df = pd.read_csv("dataset_last_version2.csv", sep=";", header=0)
     print(df.shape)
-    smiles_list = df['Smiles'].tolist()
-    class_list = df['Class'].tolist()
-    mrg_fps = fingerprintGenerator(smiles_list, class_list, 'morgan')
+    smiles_list = df["Smiles"].tolist()
+    class_list = df["Class"].tolist()
+    mrg_fps = fingerprintGenerator(smiles_list, class_list, "morgan")
     mrg_dataset = mrg_fps.getFingerprintsDataset()
     mrg_dataset = mrg_dataset.dropna()
     print(mrg_dataset.shape)

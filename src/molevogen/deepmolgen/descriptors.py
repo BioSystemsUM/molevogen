@@ -2,13 +2,17 @@ from .representations import smUtils
 import numpy as np
 from sklearn.decomposition import PCA
 import pandas as pd
-from matplotlib import pyplot as plt
+import matplotlib.pyplot as plt
 import random
+from typing import Any, cast
 
 from rdkit import Chem
-from rdkit.Chem import Descriptors
+from rdkit.Chem import Descriptors, rdMolDescriptors
 from rdkit import rdBase
-rdBase.DisableLog('rdApp.error')
+
+rdBase.DisableLog("rdApp.error")
+
+_descriptors = cast(Any, Descriptors)
 
 
 def calcDescriptors(listSMILES, onlyTwo=False, onlyThree=False):
@@ -27,8 +31,8 @@ def calcDescriptors(listSMILES, onlyTwo=False, onlyThree=False):
         smils = smile.replace("A", "").replace("E", "").replace("G", "")
         try:
             molec = Chem.MolFromSmiles(smils)
-            Descriptors.ExactMolWt(molec)
-            Chem.Crippen.MolLogP(molec)
+            rdMolDescriptors.CalcExactMolWt(molec)
+            _descriptors.MolLogP(molec)
         except Exception:
             print("REMOVED", i, "\t", smile, "\n")
             a = False
@@ -38,30 +42,29 @@ def calcDescriptors(listSMILES, onlyTwo=False, onlyThree=False):
     descrip = np.zeros((len(listSMILES), numDescrip))
 
     for i, smile in enumerate(listSMILES):
-
         molec = Chem.MolFromSmiles(smile)
 
-        descrip[i, 0] = Descriptors.ExactMolWt(molec)
+        descrip[i, 0] = rdMolDescriptors.CalcExactMolWt(molec)
 
-        descrip[i, 1] = Chem.Crippen.MolLogP(molec)
+        descrip[i, 1] = _descriptors.MolLogP(molec)
         if onlyTwo:
             continue
 
-        descrip[i, 2] = Chem.Lipinski.RingCount(molec)
-        descrip[i, 3] = Chem.Lipinski.NumAliphaticCarbocycles(molec)
-        descrip[i, 4] = Chem.Lipinski.NumAliphaticHeterocycles(molec)
-        descrip[i, 5] = Chem.Lipinski.NumAromaticRings(molec)
+        descrip[i, 2] = _descriptors.RingCount(molec)
+        descrip[i, 3] = _descriptors.NumAliphaticCarbocycles(molec)
+        descrip[i, 4] = _descriptors.NumAliphaticHeterocycles(molec)
+        descrip[i, 5] = _descriptors.NumAromaticRings(molec)
 
-        descrip[i, 6] = Descriptors.TPSA(molec)
-        descrip[i, 7] = Chem.Lipinski.NHOHCount(molec)
-        descrip[i, 8] = Chem.Lipinski.NOCount(molec)
-        descrip[i, 9] = Chem.Lipinski.NumHAcceptors(molec)
-        descrip[i, 10] = Chem.Lipinski.NumHDonors(molec)
+        descrip[i, 6] = rdMolDescriptors.CalcTPSA(molec)
+        descrip[i, 7] = _descriptors.NHOHCount(molec)
+        descrip[i, 8] = _descriptors.NOCount(molec)
+        descrip[i, 9] = _descriptors.NumHAcceptors(molec)
+        descrip[i, 10] = _descriptors.NumHDonors(molec)
         if onlyThree:
             continue
 
         descrip[i, 11] = Descriptors.NumValenceElectrons(molec)
-        descrip[i, 12] = Chem.Lipinski.NumRotatableBonds(molec)
+        descrip[i, 12] = _descriptors.NumRotatableBonds(molec)
         descrip[i, 13] = Descriptors.NumRadicalElectrons(molec)
 
     descrip = pd.DataFrame(descrip)
@@ -71,7 +74,7 @@ def calcDescriptors(listSMILES, onlyTwo=False, onlyThree=False):
 
 
 def calcPCA(dataArray, ThreeDim=False):
-    """ Perform pca"""
+    """Perform pca"""
     print("PCA...")
     pca = PCA()
 
@@ -100,11 +103,11 @@ def plotPCADescriptors(filesList, colors="", labels=None):
     """
     Plot data over the two first components of its PCA.
     """
-    markers = ['o', 'o', 'o', 'o', 'o']
+    markers = ["o", "o", "o", "o", "o"]
     if colors == "":
-        colors = ['c', 'gold', 'coral', 'yellow', 'red']
+        colors = ["c", "gold", "coral", "yellow", "red"]
     if labels is None:
-        labels = [f'Dataset {i+1}' for i in range(len(filesList))]
+        labels = [f"Dataset {i + 1}" for i in range(len(filesList))]
 
     allSMILES = []
     parts = {}
@@ -130,9 +133,8 @@ def plotPCADescriptors(filesList, colors="", labels=None):
     pca.fit(calcDescriptors(allSMILES))
 
     print("Ploting...")
-    fig, axes = plt.subplots(figsize=(7,   5), dpi=100)
-    fig.subplots_adjust(top=0.98, bottom=0.09, left=0.1,
-                        right=0.98, hspace=0.0, wspace=0.0)
+    fig, axes = plt.subplots(figsize=(7, 5), dpi=100)
+    fig.subplots_adjust(top=0.98, bottom=0.09, left=0.1, right=0.98, hspace=0.0, wspace=0.0)
 
     for i in parts.keys():
         dataArray = parts[i]
@@ -140,9 +142,16 @@ def plotPCADescriptors(filesList, colors="", labels=None):
         xs = principalComponents[:, 0]
         ys = principalComponents[:, 1]
 
-        axes.scatter(xs, ys, color=colors[i], marker=markers[i],
-                     edgecolors="dimgrey", linewidths=0.5,
-                     label=labels[i], alpha=0.7)
+        axes.scatter(
+            xs,
+            ys,
+            color=colors[i],
+            marker=markers[i],
+            edgecolors="dimgrey",
+            linewidths=0.5,
+            label=labels[i],
+            alpha=0.7,
+        )
 
     axes.set_xlim((-200, 200))
     axes.set_ylim((-100, 100))
@@ -154,9 +163,9 @@ def plotPCADescriptors(filesList, colors="", labels=None):
 
 
 def boxPlotMwLogP(file1, file2, labels=None):
-    """ Perform a violin plot comparing the molecular weight and logP of the SMILES in file1 and file2"""
+    """Perform a violin plot comparing the molecular weight and logP of the SMILES in file1 and file2"""
     if labels is None:
-        labels = ['Train', 'Generated']
+        labels = ["Train", "Generated"]
     mWs = []
     lPs = []
 
@@ -178,18 +187,18 @@ def boxPlotMwLogP(file1, file2, labels=None):
 
     fig, axes = plt.subplots(nrows=1, ncols=2)
 
-    axes[0].set_title('Exact molecular weight')
+    axes[0].set_title("Exact molecular weight")
     plot1 = axes[0].violinplot(mWs, showmeans=False, showmedians=True)
 
-    axes[1].set_title('Water octanol partition')
+    axes[1].set_title("Water octanol partition")
     plot2 = axes[1].violinplot(lPs, showmeans=False, showmedians=True)
 
     # fill with colors
-    colors = ['lightblue', 'lightgreen']
+    colors = ["lightblue", "lightgreen"]
     for bplot in (plot1, plot2):
-        for patch, color in zip(bplot['bodies'], colors):
+        for patch, color in zip(bplot["bodies"], colors):
             patch.set_facecolor(color)
-            patch.set_edgecolor('black')
+            patch.set_edgecolor("black")
 
     plt.setp(axes, xticks=[1, 2], xticklabels=labels)
 
@@ -199,7 +208,7 @@ def boxPlotMwLogP(file1, file2, labels=None):
 def boxPlotMwRing(file1, file2, labels=None):
 
     if labels is None:
-        labels = ['Train', 'Generated']
+        labels = ["Train", "Generated"]
 
     mWs = []
     ring = []
@@ -239,47 +248,56 @@ def boxPlotMwRing(file1, file2, labels=None):
         print("Not enough valid SMILES, exiting...")
         return
 
-    values = [mWs, ring, aliphCc, aliphHc,
-              aromRing, tpsa, NHOH, NO, hAccept, hDonors]
+    values = [mWs, ring, aliphCc, aliphHc, aromRing, tpsa, NHOH, NO, hAccept, hDonors]
 
-    fig, axes = plt.subplots(nrows=2, ncols=5, figsize=(15,   7), dpi=150)
+    fig, axes = plt.subplots(nrows=2, ncols=5, figsize=(15, 7), dpi=150)
 
-    titles = ["Exact molecular weight", "Number of rings", "Aliph Carbon Cycle", "Aliph Hetero Cycle", "Aromatic Rings",
-              "Total polar surf", "NHOHCount", "NOCount", "NumHAcceptors", "NumHDonors"]
+    titles = [
+        "Exact molecular weight",
+        "Number of rings",
+        "Aliph Carbon Cycle",
+        "Aliph Hetero Cycle",
+        "Aromatic Rings",
+        "Total polar surf",
+        "NHOHCount",
+        "NOCount",
+        "NumHAcceptors",
+        "NumHDonors",
+    ]
 
-    hist_colors = ['#4C72B0', '#DD8452']  # distinguishable blue/orange
+    hist_colors = ["#4C72B0", "#DD8452"]  # distinguishable blue/orange
     plots = []
     i = 0
     for row in axes:
         for ax in row:
             ax.set_title(titles[i])
             if i == 0 or i == 5:  # violin plots
-                plots.append(ax.violinplot(
-                    values[i], showmeans=False, showmedians=True))
+                plots.append(ax.violinplot(values[i], showmeans=False, showmedians=True))
                 ax.set_xticks([1, 2])
                 ax.set_xticklabels(labels)
             else:
-                plots.append(ax.hist(
-                    values[i], density=True, color=hist_colors,
-                    label=labels, alpha=0.8))
+                plots.append(
+                    ax.hist(values[i], density=True, color=hist_colors, label=labels, alpha=0.8)
+                )
             i += 1
 
     # fill violin bodies with colors
-    violin_colors = ['lightblue', 'lightgreen']
+    violin_colors = ["lightblue", "lightgreen"]
     for bplot in plots:
         if type(bplot) is type((1, 2)):
             continue
-        for patch, color in zip(bplot['bodies'], violin_colors):
+        for patch, color in zip(bplot["bodies"], violin_colors):
             patch.set_facecolor(color)
-            patch.set_edgecolor('black')
+            patch.set_edgecolor("black")
 
     # Add a shared legend (use one of the histogram axes)
+    handles = []
+    leg_labels = []
     for row in axes:
         for ax in row:
             handles, leg_labels = ax.get_legend_handles_labels()
             if handles:
-                fig.legend(handles, leg_labels, loc='upper right',
-                           framealpha=0.9, fontsize=10)
+                fig.legend(handles, leg_labels, loc="upper right", framealpha=0.9, fontsize=10)
                 break
         if handles:
             break
@@ -288,7 +306,6 @@ def boxPlotMwRing(file1, file2, labels=None):
 
 
 if __name__ == "__main__" and False:
-
     dataFolder = "./data/"
 
     knownSweet = dataFolder + "sweeteners_padded.smi"
