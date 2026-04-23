@@ -108,7 +108,7 @@ BSD 2-Clause License. See [LICENSE](LICENSE).
 
 MolEvoGen builds upon several excellent libraries and research:
 
-Project origins: this work builds on research involving Tiago Sousa and João Correia, under the supervision of Vítor Pereira and Miguel Rocha, who continue to supervise this research line (Sousa et al., 2021, *Generative Deep Learning for Targeted Compound Design*, Journal of Chemical Information and Modeling, DOI: [10.1021/acs.jcim.0c01496](https://doi.org/10.1021/acs.jcim.0c01496)).
+Project origins: this work builds on research involving Tiago Sousa and João Correia, under the supervision of Vítor Pereira and Miguel Rocha, who continue to supervise this research line (Sousa et al., 2021, *Generative Deep Learning for Targeted Compound Design*, Journal of Chemical Information and Modeling, DOI: [10.1021/acs.jcim.0c01496](https://doi.org/10.1021/acs.jcim.0c01496); Sousa et al., 2021, *Combining Multi-objective Evolutionary Algorithms with Deep Generative Models Towards Focused Molecular Design*, DOI: [10.1007/978-3-030-72699-7_6](https://doi.org/10.1007/978-3-030-72699-7_6)).
 
 - **RDKit**: Cheminformatics toolkit
 - **PyTorch**: Deep learning framework
