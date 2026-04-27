@@ -1,0 +1,51 @@
+task: molevo
+
+# === Experiment Settings ===
+exp_name: DRD3_SELFIES_NSGAII_mock
+resultsPath: results/DRD3/NSGAII_mock
+
+# === Generative Model ===
+model: mosesVAE
+deepmolgen_results_dir: ../../deepmolgen/results/2026-04-04_21-19-20_guacamol_mosesVAE_SELFIES
+checkpoint_epoch: 140
+dimensions: 128
+
+# === Evolutionary Algorithm ===
+case: drd3
+algorithm: NSGAII
+multiObjective: true
+num_objectives: 2
+generations: 10
+repeats: 2
+
+# === EA Operators ===
+# Note: 'selection' is not used by NSGA-II — it handles selection internally
+# via non-dominated sorting + crowding distance.
+operators:
+  crossover:
+    type: OnePointCrossover     # OnePointCrossover | TwoPointCrossover
+    probability: 0.6
+  mutation:
+    probability: 0.75           # MutationContainer trigger probability
+    operators:
+      - type: SingleMutation
+        probability: 1.0
+      - type: GaussianMutation
+        probability: 1.0
+        rate: 0.1               # fraction of latent dims perturbed
+        mean: 0.0
+        std: 1.0
+  selection:
+    type: BinaryTournamentSelection   # ignored for NSGA-II / NSGA-III / SPEA2
+
+# === Temperature ===
+temperature: 0.7
+
+# === Population ===
+init_pop_type: random
+init_pop_size: 100
+
+# === System Settings ===
+docker: false
+gpu: 1
+threads: 40

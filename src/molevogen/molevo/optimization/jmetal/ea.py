@@ -5,14 +5,27 @@ from jmetal.algorithm.multiobjective import NSGAII, SPEA2, GDE3
 from jmetal.algorithm.multiobjective.nsgaiii import NSGAIII
 from jmetal.algorithm.multiobjective.nsgaiii import UniformReferenceDirectionFactory
 from jmetal.util.termination_criterion import StoppingByEvaluations
-from jmetal.operator.selection import BinaryTournamentSelection
+from jmetal.operator.selection import (
+    BinaryTournamentSelection,
+    BinaryTournament2Selection,
+    RandomSelection,
+    NaryRandomSolutionSelection,
+    RouletteWheelSelection,
+    BestSolutionSelection,
+)
 
 from molevogen.molevo.utils.constants import EAConstants
 from molevogen.molevo.optimization.ea import AbstractEA
 
 from .problem import JMetalProblem
 from .observers import PrintObjectivesStatObserver, VisualizerObserver, PopulationObserver
-from .operators import OnePointCrossover, SingleMutation, GaussianMutation, MutationContainer
+from .operators import (
+    OnePointCrossover,
+    TwoPointCrossover,
+    SingleMutation,
+    GaussianMutation,
+    MutationContainer,
+)
 from .generators import presetGenerator
 from .evaluators import BatchEvaluator
 from .terminators import StoppingByEvaluationsAndQuality
@@ -22,6 +35,97 @@ from .algorithms import mGeneticAlgorithm as GeneticAlgorithm
 soea_map = {"GA": GeneticAlgorithm, "SA": SimulatedAnnealing}
 # MOEA alternatives
 moea_map = {"NSGAII": NSGAII, "SPEA2": SPEA2, "NSGAIII": NSGAIII, "GDE3": GDE3}
+
+# Operator registries
+_CROSSOVER_MAP = {
+    "OnePointCrossover": OnePointCrossover,
+    "TwoPointCrossover": TwoPointCrossover,
+}
+_MUTATION_MAP = {
+    "SingleMutation": SingleMutation,
+    "GaussianMutation": GaussianMutation,
+}
+_SELECTION_MAP = {
+    "BinaryTournamentSelection": BinaryTournamentSelection,
+    "BinaryTournament2Selection": BinaryTournament2Selection,
+    "RandomSelection": RandomSelection,
+    "NaryRandomSolutionSelection": NaryRandomSolutionSelection,
+    "RouletteWheelSelection": RouletteWheelSelection,
+    "BestSolutionSelection": BestSolutionSelection,
+}
+
+
+def _build_operators_from_config(configs: dict | None):
+    """Build crossover, mutation, and selection operators from the 'operators' config block.
+
+    Falls back to hardcoded defaults when the block or any sub-key is absent so that
+    existing configs without an 'operators' section continue to work unchanged.
+
+    Config schema (all keys optional)::
+
+        operators:
+          crossover:
+            type: OnePointCrossover   # OnePointCrossover | TwoPointCrossover
+            probability: 0.6
+          mutation:
+            probability: 0.75         # MutationContainer trigger probability
+            operators:
+              - type: SingleMutation
+                probability: 1.0
+              - type: GaussianMutation
+                probability: 1.0
+                rate: 0.1             # gaussian_mutation_rate
+                mean: 0.0             # gaussian_mean
+                std: 1.0              # gaussian_std
+          selection:
+            type: BinaryTournamentSelection
+    """
+    op_cfg = configs.get("operators", {}) if configs else {}
+
+    # --- Crossover ---
+    cx_cfg = op_cfg.get("crossover", {})
+    cx_type = cx_cfg.get("type", "OnePointCrossover")
+    if cx_type not in _CROSSOVER_MAP:
+        raise ValueError(f"Unknown crossover type '{cx_type}'. Valid: {list(_CROSSOVER_MAP)}")
+    crossover = _CROSSOVER_MAP[cx_type](probability=cx_cfg.get("probability", 0.6))
+
+    # --- Mutation ---
+    mut_cfg = op_cfg.get("mutation", {})
+    container_prob = mut_cfg.get("probability", 0.75)
+    mut_ops_cfg = mut_cfg.get(
+        "operators",
+        [
+            {"type": "SingleMutation", "probability": 1.0},
+            {"type": "GaussianMutation", "probability": 1.0},
+        ],
+    )
+    mutators = []
+    for m in mut_ops_cfg:
+        m_type = m.get("type", "SingleMutation")
+        if m_type not in _MUTATION_MAP:
+            raise ValueError(f"Unknown mutation type '{m_type}'. Valid: {list(_MUTATION_MAP)}")
+        m_prob = m.get("probability", 1.0)
+        if m_type == "GaussianMutation":
+            mutators.append(
+                GaussianMutation(
+                    probability=m_prob,
+                    gaussian_mutation_rate=m.get("rate", 0.1),
+                    gaussian_mean=m.get("mean", 0.0),
+                    gaussian_std=m.get("std", 1.0),
+                )
+            )
+        else:
+            mutators.append(_MUTATION_MAP[m_type](probability=m_prob))
+    mutation = MutationContainer(container_prob, mutators=mutators)
+
+    # --- Selection ---
+    sel_cfg = op_cfg.get("selection", {})
+    sel_type = sel_cfg.get("type", "BinaryTournamentSelection")
+    if sel_type not in _SELECTION_MAP:
+        raise ValueError(f"Unknown selection type '{sel_type}'. Valid: {list(_SELECTION_MAP)}")
+    selection = _SELECTION_MAP[sel_type]()
+
+    return crossover, mutation, selection
 
 
 class EAWrapper(AbstractEA):
@@ -58,11 +162,7 @@ class EAWrapper(AbstractEA):
         )
         self.algorithm_name = algorithm
         self.ea_problem = JMetalProblem(self.problem, batched=batched)
-        self.crossover = OnePointCrossover(0.6)
-        mutators = []
-        mutators.append(SingleMutation(1))
-        mutators.append(GaussianMutation(1))
-        self.mutation = MutationContainer(0.75, mutators=mutators)
+        self.crossover, self.mutation, self.selection = _build_operators_from_config(configs)
         self.configs = configs
         self.initial_population = presetGenerator(initial_population)
         self.population_evaluator = BatchEvaluator()
@@ -128,7 +228,7 @@ class EAWrapper(AbstractEA):
                 offspring_population_size=self.population_size,
                 mutation=self.mutation,
                 crossover=self.crossover,
-                selection=BinaryTournamentSelection(),
+                selection=self.selection,
                 termination_criterion=self.termination_criterion,
                 population_generator=self.initial_population,
                 population_evaluator=self.population_evaluator,
