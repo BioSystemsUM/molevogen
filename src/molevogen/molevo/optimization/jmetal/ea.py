@@ -19,6 +19,13 @@ from molevogen.molevo.optimization.ea import AbstractEA
 
 from .problem import JMetalProblem
 from .observers import PrintObjectivesStatObserver, VisualizerObserver, PopulationObserver
+from jmetal.operator.mutation import (
+    PolynomialMutation,
+    UniformMutation,
+    NonUniformMutation,
+    LevyFlightMutation,
+    SimpleRandomMutation,
+)
 from .operators import (
     OnePointCrossover,
     TwoPointCrossover,
@@ -42,8 +49,15 @@ _CROSSOVER_MAP = {
     "TwoPointCrossover": TwoPointCrossover,
 }
 _MUTATION_MAP = {
+    # Custom (operators.py)
     "SingleMutation": SingleMutation,
     "GaussianMutation": GaussianMutation,
+    # JMetal built-ins
+    "PolynomialMutation": PolynomialMutation,
+    "UniformMutation": UniformMutation,
+    "NonUniformMutation": NonUniformMutation,
+    "LevyFlightMutation": LevyFlightMutation,
+    "SimpleRandomMutation": SimpleRandomMutation,
 }
 _SELECTION_MAP = {
     "BinaryTournamentSelection": BinaryTournamentSelection,
@@ -74,11 +88,27 @@ def _build_operators_from_config(configs: dict | None):
                 probability: 1.0
               - type: GaussianMutation
                 probability: 1.0
-                rate: 0.1             # gaussian_mutation_rate
-                mean: 0.0             # gaussian_mean
-                std: 1.0              # gaussian_std
+                rate: 0.1             # fraction of dims perturbed
+                mean: 0.0             # noise center
+                std: 1.0              # noise spread
+              - type: PolynomialMutation
+                probability: 0.01
+                distribution_index: 20.0  # higher = smaller steps
+              - type: UniformMutation
+                probability: 0.01
+                perturbation: 0.5         # max delta, scaled by variable range
+              - type: NonUniformMutation
+                probability: 0.01
+                perturbation: 0.5         # initial max delta (decays over generations)
+                max_iterations: 1000      # generation count for decay schedule
+              - type: LevyFlightMutation
+                probability: 0.01
+                beta: 1.5                 # tail heaviness (1=Cauchy, 2=Gaussian)
+                step_size: 0.01           # scale of the Lévy jump
+              - type: SimpleRandomMutation
+                probability: 0.01         # per-dim replacement probability
           selection:
-            type: BinaryTournamentSelection
+            type: BinaryTournamentSelection  # SO only; ignored by NSGA-II/SPEA2/NSGA-III
     """
     op_cfg = configs.get("operators", {}) if configs else {}
 
@@ -114,7 +144,38 @@ def _build_operators_from_config(configs: dict | None):
                     gaussian_std=m.get("std", 1.0),
                 )
             )
+        elif m_type == "PolynomialMutation":
+            mutators.append(
+                PolynomialMutation(
+                    probability=m_prob,
+                    distribution_index=m.get("distribution_index", 20.0),
+                )
+            )
+        elif m_type == "UniformMutation":
+            mutators.append(
+                UniformMutation(
+                    probability=m_prob,
+                    perturbation=m.get("perturbation", 0.5),
+                )
+            )
+        elif m_type == "NonUniformMutation":
+            mutators.append(
+                NonUniformMutation(
+                    probability=m_prob,
+                    perturbation=m.get("perturbation", 0.5),
+                    max_iterations=m.get("max_iterations", 1000),
+                )
+            )
+        elif m_type == "LevyFlightMutation":
+            mutators.append(
+                LevyFlightMutation(
+                    mutation_probability=m_prob,
+                    beta=m.get("beta", 1.5),
+                    step_size=m.get("step_size", 0.01),
+                )
+            )
         else:
+            # SingleMutation, SimpleRandomMutation — only take probability
             mutators.append(_MUTATION_MAP[m_type](probability=m_prob))
     mutation = MutationContainer(container_prob, mutators=mutators)
 
