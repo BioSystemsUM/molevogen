@@ -1,0 +1,48 @@
+# VAE + SELFIES — Pre-train on ZINC
+task: mainTrain
+
+# Model
+model: mosesVAE
+notation: SELFIESnotation
+
+# Tokenization (SELFIES always uses bracket-level tokenization, this section is ignored)
+# tokenization:
+#   method: char_level
+
+# Preprocessing
+preprocessing:
+  padding: true # Enable padding for fixed-length sequences
+  canonicalize: true # Canonicalize SMILES for consistency
+  remove_stereochemistry: false # Keep stereochemistry information
+  filter_invalid: true # Remove invalid SMILES before training
+
+# Dataset
+dataset: zinc
+trainPath: data/zinc/data/train.smi
+validationPath: data/zinc/data/valid.smi
+
+# Training
+trainConfigs:
+  metrics:
+    - reconstructionMetric: 5
+    - samplingMetric: 5
+    - checkpointSave: 1
+    - molecularPropertiesMetric: 5
+    - generationQualityMetric: 5
+    - fcdMetric: { epochTrigger: 10 } # Fréchet ChemNet Distance vs training set
+    - mosesMetric: { finalOnly: true } # Full MOSES benchmarking suite vs validation set (final epoch only)
+    - temperatureSweepMetric: { finalOnly: true } # Validity vs temperature sweep at final epoch
+    # Dict syntax: {metricName: epochTrigger} or {metricName: {param: value, ...}}
+  teacher: false # Teacher forcing disabled
+  latAnneal: true # KL annealing enabled
+  free_bits: 0.5 # Prevent posterior collapse (KL floor per dimension)
+  epochs: 100 # Reduced from 150 — zinc is ~7x smaller than GuacaMol
+  batchSize: 512 # Batch size
+  learn_rate: 0.0003
+
+# Hardware
+# Single GPU: use integer, e.g., gpu: 3
+# Multi-GPU: use list, e.g., gpu: [2, 3] for DataParallel on 2 GPUs
+gpu: 3
+threads: 40 # CPU threads for data loading
+docker: false # Not running in Docker
