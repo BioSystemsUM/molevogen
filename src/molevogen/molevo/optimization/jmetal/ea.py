@@ -238,18 +238,20 @@ class EAWrapper(AbstractEA):
             "population_stats": [],
         }
 
+        _max_evals = self.max_generations * self.population_size
+
         for fEvalin in self.problem.fevaluation:
             if "Aggregated Sum" in fEvalin.method_str():
                 if fEvalin.fevaluation[-1].method_str() == "similarity":
                     if self.configs is not None and "threshold" in self.configs:
                         self.termination_criterion = StoppingByEvaluationsAndQuality(
                             problem,
-                            max_evaluations=self.max_generations * self.population_size,
+                            max_evaluations=_max_evals,
                             expected_value=self.configs["threshold"],
                         )
                     else:
                         self.termination_criterion = StoppingByEvaluations(
-                            max_evaluations=self.max_generations * self.population_size
+                            max_evaluations=_max_evals
                         )
                     break
 
@@ -257,18 +259,14 @@ class EAWrapper(AbstractEA):
                 if self.configs is not None and "threshold" in self.configs:
                     self.termination_criterion = StoppingByEvaluationsAndQuality(
                         problem,
-                        max_evaluations=self.max_generations * self.population_size,
+                        max_evaluations=_max_evals,
                         expected_value=self.configs["threshold"],
                     )
                 else:
-                    self.termination_criterion = StoppingByEvaluations(
-                        max_evaluations=self.max_generations * self.population_size
-                    )
+                    self.termination_criterion = StoppingByEvaluations(max_evaluations=_max_evals)
                 break
         else:
-            self.termination_criterion = StoppingByEvaluations(
-                max_evaluations=self.max_generations * self.population_size
-            )
+            self.termination_criterion = StoppingByEvaluations(max_evaluations=_max_evals)
 
     def run(self):
         """Override routing: if a MOEA is explicitly configured, always use _run_mo()
