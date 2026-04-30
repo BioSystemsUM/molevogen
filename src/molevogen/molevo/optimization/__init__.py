@@ -1,6 +1,5 @@
 from molevogen.molevo.utils.constants import EAConstants
 
-from .ea import Solution
 
 engines = dict()
 
@@ -109,7 +108,8 @@ def EA(problem, initial_population=None, max_generations=None, mp=True,
        visualizer=False, algorithm=None, batched=True, configs=None, model=None):
     engine = get_default_engine()
     if engine == "jmetal":
-        from .jmetal.ea import EAWrapper as _EA
+        from .jmetal.ea import EAWrapper
+        _EA = EAWrapper
     else:
         from .inspyred.ea import EA as _EA
     # Ensure max_generations is always an int

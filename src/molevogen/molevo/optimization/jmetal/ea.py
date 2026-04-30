@@ -270,12 +270,39 @@ class EAWrapper(AbstractEA):
                 max_evaluations=self.max_generations * self.population_size
             )
 
+    def run(self):
+        """Override routing: if a MOEA is explicitly configured, always use _run_mo()
+        even for single-objective problems (e.g. testing NSGA-II with 1 objective)."""
+        if self.problem.fevaluation is None or len(self.problem.fevaluation) == 0:
+            raise ValueError("At least one objective should be provided.")
+
+        if self.algorithm_name in moea_map:
+            # Explicit MOEA requested — honour it regardless of objective count
+            final_pop, population_complete, stats, population_metadata = self._run_mo()
+        elif self.problem.number_of_objectives == 1:
+            final_pop, population_complete, stats, population_metadata = self._run_so()
+        else:
+            final_pop, population_complete, stats, population_metadata = self._run_mo()
+
+        self.final_population = self._convertPopulation(final_pop)
+        self.population_complete = (
+            self._convertPopulation(population_complete) if population_complete else None
+        )
+        return self.final_population, self.population_complete, stats, population_metadata
+
     def _run_so(self):
         """Runs a single objective EA optimization ()"""
 
         if self.algorithm_name == "SA":
             print("Running SA")
-            self.mutation.probability = 1.0
+            # SA has no crossover; mutation must always fire (probability=1.0).
+            # Override any user-configured value since SA requires it.
+            if self.mutation.probability != 1.0:
+                print(
+                    f"SA: overriding mutation.probability "
+                    f"({self.mutation.probability} → 1.0); SA requires mutation on every step."
+                )
+                self.mutation.probability = 1.0
             algorithm = SimulatedAnnealing(
                 problem=self.ea_problem,
                 mutation=self.mutation,
@@ -315,7 +342,7 @@ class EAWrapper(AbstractEA):
         )
         population_metadata = (
             [
-                (eval_count // max(1, self.population_size), eval_count)
+                ((eval_count - 1) // max(1, self.population_size), eval_count)
                 for (eval_count,) in self.ea_problem.all_evaluated_metadata
             ]
             if self.ea_problem.all_evaluated_metadata
@@ -395,7 +422,7 @@ class EAWrapper(AbstractEA):
         )
         population_metadata = (
             [
-                (eval_count // max(1, self.population_size), eval_count)
+                ((eval_count - 1) // max(1, self.population_size), eval_count)
                 for (eval_count,) in self.ea_problem.all_evaluated_metadata
             ]
             if self.ea_problem.all_evaluated_metadata

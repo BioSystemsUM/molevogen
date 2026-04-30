@@ -1,6 +1,5 @@
 from abc import ABC, abstractmethod
 from molevogen.molevo.utils.constants import EAConstants
-from collections import OrderedDict
 
 
 class SolutionInterface(ABC):
