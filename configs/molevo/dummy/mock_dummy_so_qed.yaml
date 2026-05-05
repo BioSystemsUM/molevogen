@@ -1,0 +1,49 @@
+task: molevo
+
+# === Experiment Settings ===
+exp_name: mock_dummy_so_qed
+resultsPath: results/Dummy/mock_dummy_so_qed/
+
+# === Generative Model ===
+model: mosesVAE
+deepmolgen_results_dir: ../../deepmolgen/results/2026-04-07_08-53-25_guacamol_mosesVAE_SMILES
+checkpoint_epoch: 115
+dimensions: 128
+
+# === Evolutionary Algorithm ===
+case: evolveDummy
+algorithm: NSGAII
+multiObjective: false
+num_objectives: 1
+generations: 5
+repeats: 1
+
+# === EA Operators ===
+operators:
+  crossover:
+    type: OnePointCrossover
+    probability: 0.6
+  mutation:
+    probability: 0.75
+    operators:
+      - type: SingleMutation
+        probability: 1.0
+      - type: GaussianMutation
+        probability: 1.0
+        rate: 0.1
+        mean: 0.0
+        std: 1.0
+  selection:
+    type: BinaryTournamentSelection
+
+# === Temperature ===
+temperature: 0.7
+
+# === Population ===
+init_pop_type: random
+init_pop_size: 20
+
+# === System Settings ===
+docker: false
+gpu: 1
+threads: 4

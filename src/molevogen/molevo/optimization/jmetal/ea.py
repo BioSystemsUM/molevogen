@@ -29,6 +29,7 @@ from jmetal.operator.mutation import (
 from .operators import (
     OnePointCrossover,
     TwoPointCrossover,
+    UniformCrossover,
     SingleMutation,
     GaussianMutation,
     MutationContainer,
@@ -47,6 +48,7 @@ moea_map = {"NSGAII": NSGAII, "SPEA2": SPEA2, "NSGAIII": NSGAIII, "GDE3": GDE3}
 _CROSSOVER_MAP = {
     "OnePointCrossover": OnePointCrossover,
     "TwoPointCrossover": TwoPointCrossover,
+    "UniformCrossover": UniformCrossover,
 }
 _MUTATION_MAP = {
     # Custom (operators.py)
@@ -79,7 +81,7 @@ def _build_operators_from_config(configs: dict | None):
 
         operators:
           crossover:
-            type: OnePointCrossover   # OnePointCrossover | TwoPointCrossover
+            type: OnePointCrossover   # OnePointCrossover | TwoPointCrossover | UniformCrossover
             probability: 0.6
           mutation:
             probability: 0.75         # MutationContainer trigger probability
