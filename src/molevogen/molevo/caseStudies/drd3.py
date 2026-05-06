@@ -5,13 +5,14 @@ from molevogen.molevo.optimization.evaluation.dockingTDC import TDCDockingDRD3
 
 from concurrent.futures import ThreadPoolExecutor
 
+
 class DockingObjective:
     """Wrapper para o docking que suporta avaliação PARALELA em batch."""
-    def __init__(self):
-        self.engine = TDCDockingDRD3()
+
+    def __init__(self, threads=1, max_workers=30):
+        self.engine = TDCDockingDRD3(threads=threads)
         self.maximize = False
-        # Definimos o número de trabalhadores (ajusta conforme o teu servidor, ex: 20 ou 40)
-        self.max_workers = 30 
+        self.max_workers = max_workers
 
     def __call__(self, smiles, batched=False, **kwargs):
         if batched:
@@ -20,7 +21,7 @@ class DockingObjective:
                 # O executor.map distribui a lista de smiles pela função calculate_score
                 results = list(executor.map(self.engine.calculate_score, smiles))
             return results
-        
+
         return self.engine.calculate_score(smiles)
 
     def method_str(self):
@@ -36,7 +37,8 @@ class drd3(caseStudy):
 
     def objective(self, configInsi, multiObjective=None):
         # Single objective: Docking Score via Vina/TDC
-        f1 = DockingObjective()
+        threads = configInsi.get("threads", 1)
+        f1 = DockingObjective(threads=threads, max_workers=threads)
 
         objectiveFunctions = [f1]
         objectiveFuncNames = "docking_score"
@@ -53,6 +55,7 @@ class drd3(caseStudy):
         parts = []
         for i in range(self.configs["repeats"]):
             import os
+
             if os.path.exists(self.results[i]):
                 part = pd.read_csv(self.results[i], sep=";", header=0, index_col=False)
                 parts.append(part)
@@ -60,7 +63,7 @@ class drd3(caseStudy):
             self.filteredResults = pd.concat(parts, ignore_index=True)
 
     def computeMetrics(self):
-        if hasattr(self, 'filteredResults'):
+        if hasattr(self, "filteredResults"):
             print(f"\nDRD3 results: {len(self.filteredResults)} molecules collected")
         else:
             print("\nNo results to compute metrics.")
@@ -68,11 +71,9 @@ class drd3(caseStudy):
     def saveResults(self):
         from molevogen.molevo.utils.loadModels import save_config_to_json
         import os
-        
+
         if not os.path.exists(self.configs["resultsPath"]):
             os.makedirs(self.configs["resultsPath"])
-            
-        self.filteredResults.to_csv(
-            self.configs["resultsPath"] + "allFiltered.csv", sep=";")
-        save_config_to_json(
-            self.configs, self.configs["resultsPath"] + "configs.json")
+
+        self.filteredResults.to_csv(self.configs["resultsPath"] + "allFiltered.csv", sep=";")
+        save_config_to_json(self.configs, self.configs["resultsPath"] + "configs.json")
