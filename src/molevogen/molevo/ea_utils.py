@@ -285,6 +285,10 @@ def run_EA_pipeline(configs, objective):
     # Initialize Objectives
     problem, objectiveFuncNames, objectiveFunctions = objective(configs)
 
+    # Inject the already-loaded generative model so the problem doesn't reload it
+    if hasattr(problem, "gen_model"):
+        problem.gen_model = trained_gen_model
+
     # Initialize EA - pass model through factory
     ea = EA(
         problem,

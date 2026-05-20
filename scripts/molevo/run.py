@@ -1,12 +1,22 @@
 import warnings
-warnings.filterwarnings('ignore')
+
+warnings.filterwarnings("ignore")
 
 import os
+
+# Suppress TensorFlow CUDA noise before TF is imported.
+# TF GPU is disabled explicitly below anyway (PyTorch owns the GPU).
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")  # hide GPU from TF at init
 
 import argparse
 import random
 import tensorflow as tf
-tf.config.experimental.set_visible_devices([], 'GPU')
+
+tf.config.experimental.set_visible_devices([], "GPU")
+
+# Restore CUDA visibility for PyTorch (will be overridden per-run by the config)
+del os.environ["CUDA_VISIBLE_DEVICES"]
 import numpy as np
 
 
@@ -22,10 +32,8 @@ lg = RDLogger.logger()
 lg.setLevel(RDLogger.CRITICAL)  # Only critical messages will be shown
 
 
-
-
 # Set seeds
-random.seed(42) 
+random.seed(42)
 np.random.seed(42)
 try:
     tf.random.set_seed(42)
@@ -35,8 +43,14 @@ smUtils.setSeed(42)
 
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--configPath', type=str, nargs='?', required=True, help="Path to the configuration file (JSON or YAML).")
-parser.add_argument('--gpu', type=int, nargs='?', const=0)
+parser.add_argument(
+    "--configPath",
+    type=str,
+    nargs="?",
+    required=True,
+    help="Path to the configuration file (JSON or YAML).",
+)
+parser.add_argument("--gpu", type=int, nargs="?", const=0)
 args, unknown = parser.parse_known_args()
 configPath = args.configPath
 
@@ -46,12 +60,12 @@ if gpu is None:
     gpu = 0
 
 
-if configPath.endswith(('.yaml', '.yml')):
+if configPath.endswith((".yaml", ".yml")):
     configs = get_config_from_yaml(configPath)
 else:
     configs = get_config_from_json(configPath)
 
-# Ensure configuration loaded successfully 
+# Ensure configuration loaded successfully
 assert configs is not None, f"Failed to load configuration from {configPath}"
 
 print(configPath)
