@@ -1,0 +1,41 @@
+# VAE + SELFIES — Transfer-learn on Sweetners
+task: mainTFL
+
+# Model (loads pre-trained checkpoint)
+model: mosesVAE
+notation: SELFIESnotation
+name: checkpoint_20
+timetrained: 2026-04-04_21-19-20_guacamol_mosesVAE_SELFIES
+
+# Transfer learning datasets
+transferLearn:
+  - path: data/sweeteners/newsweeteners_padded.smi
+  - epochs: 30
+
+# Preprocessing for TFL data
+# largest_fragment: strip salts/counterions, keep the largest organic fragment
+preprocessing:
+  filter_invalid: true
+  largest_fragment: true
+  canonicalize: true
+  remove_stereochemistry: false
+
+# Training
+trainConfigs:
+  metrics:
+    - finetuneMetric: 1
+    - checkpointSave: 5
+    - sweetnessMetric:
+      - sampleQuantity: 1024
+      - gpu: "0"
+  teacher: false
+  latAnneal: false
+  batchSize: 256
+  #learn_rate: 0.0003
+
+# Hardware
+# Single GPU: use integer, e.g., gpu: 3
+# Multi-GPU: use list, e.g., gpu: [2, 3] for DataParallel on 2 GPUs
+gpu: 0
+threads: 80 # CPU threads for data loading
+docker: false # Not running in Docker

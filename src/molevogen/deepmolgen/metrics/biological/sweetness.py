@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 from typing import List, Optional
+from unittest import result
 
 import numpy as np
 import requests
 
 from ..base import baseMetric
 from ...torcha.base_model import baseModel
+
+#from sweetness_api import predict
 
 
 class sweetnessMetric(baseMetric):
@@ -26,10 +29,8 @@ class sweetnessMetric(baseMetric):
 
         data_smiles = {'SMILES': generatedSMILES, 'gpu': self.gpu}
 
-        # before using this function, create a pod and run the classification container
-        scores = requests.post(
-            'http://localhost:5000/predict', json=data_smiles, timeout=30)
-        final_scores = np.array(scores.json())
+        result = predict(generatedSMILES)
+        final_scores = np.array(result["sweetness_score"])
         final_scores[final_scores < 0.0] = 0.0
 
         return final_scores

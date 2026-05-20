@@ -153,3 +153,35 @@ deepgen_env.yml.backup
 environment_working.yml
 requirements_working.txt
 
+
+
+# =========================
+# DRD3 BENCHMARK / DATA
+# =========================
+benchmark_data/
+benchmark_drd3/
+src/molevogen/molevo/optimization/evaluation/benchmark_data/
+src/molevogen/molevo/optimization/evaluation/oracle/
+
+# Trained models / external ML assets
+src/molevogen/molevo/predictiveModels/sweetEnsemble/DeepMol/
+src/molevogen/molevo/predictiveModels/sweetEnsemble/DeepSweet/
+src/molevogen/molevo/predictiveModels/sweetEnsemble/splitted_dataset/
+src/molevogen/molevo/predictiveModels/test_deepsweet/
+
+# Local outputs
+output.png
+
+# Visualization artifacts
+src/molevogen/molevo/visualization/vmObject
+src/molevogen/molevo/visualization/vmObject-apollo
+
+# Local overrides (do not commit)
+*.local.yml
+*.local.yaml
+*.local.json
+*.local.env
+
+#post hoc analysis 
+misc/DRD3_post_processing_analysis/visualisation
+misc/DRD3_post_processing_analysis/m1_score/m1_scores_results_perRun

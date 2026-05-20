@@ -1,0 +1,34 @@
+# H37Rv SINGLE-OBJECTIVE test — VAE + SMILES (TFL) — weighted sum of 4 objectives
+task: molevo
+ 
+# === Experiment Settings ===
+exp_name: DRD3_VAE_SELFIES_HighDiv_10p_10g
+resultsPath: results/DRD3/VAE_SELFIES_HighDiv_10p_10g/
+ 
+# === Generative Model  ===
+model: mosesVAE
+deepmolgen_results_dir: ../../deepmolgen/results/2026-04-04_21-19-20_guacamol_mosesVAE_SELFIES
+checkpoint_epoch: 140
+dimensions: 128
+ 
+# === Evolutionary Algorithm ===
+case: drd3
+algorithm: GA
+multiObjective: false
+num_objectives: 1
+generations: 10
+repeats: 3
+ 
+# === Temperature ===
+temperature: 0.5
+ 
+# === Population ===
+init_pop_type: random
+init_pop_size: 10
+ 
+
+ 
+# === System Settings ===
+docker: false
+gpu: 4
+threads: 30

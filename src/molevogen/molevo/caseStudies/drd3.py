@@ -5,22 +5,28 @@ from molevogen.molevo.optimization.evaluation.dockingTDC import TDCDockingDRD3
 
 from concurrent.futures import ThreadPoolExecutor
 
+
 class DockingObjective:
-    """Wrapper para o docking que suporta avaliação PARALELA em batch."""
-    def __init__(self):
-        self.engine = TDCDockingDRD3()
+    """Docking wrapper supporting parallel batch evaluation."""
+
+    def __init__(self, threads=1, max_workers=30):
+        # Docking engine (AutoDock Vina via TDC setup)
+        self.engine = TDCDockingDRD3(threads=threads)
+
+        # Lower docking score is better (minimization)
         self.maximize = False
-        # Definimos o número de trabalhadores (ajusta conforme o teu servidor, ex: 20 ou 40)
-        self.max_workers = 30 
+
+        # Maximum number of parallel docking workers
+        self.max_workers = max_workers
 
     def __call__(self, smiles, batched=False, **kwargs):
         if batched:
-            # Em vez de um loop normal, usamos threads para lançar vários dockings ao mesmo tempo
+            # Run docking in parallel for a batch of SMILES
             with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
-                # O executor.map distribui a lista de smiles pela função calculate_score
                 results = list(executor.map(self.engine.calculate_score, smiles))
             return results
-        
+
+        # Single molecule docking
         return self.engine.calculate_score(smiles)
 
     def method_str(self):
@@ -28,18 +34,21 @@ class DockingObjective:
 
 
 class drd3(caseStudy):
-    """Case study para otimização de docking no alvo DRD3."""
+    """Case study for docking optimization on the DRD3 target."""
 
     def __init__(self, configs):
         super().__init__(configs)
         self.name = "drd3"
 
     def objective(self, configInsi, multiObjective=None):
-        # Single objective: Docking Score via Vina/TDC
-        f1 = DockingObjective()
+        # Single objective: docking score (minimization)
+        threads = configInsi.get("threads", 1)
+        f1 = DockingObjective(threads=threads, max_workers=threads)
 
         objectiveFunctions = [f1]
         objectiveFuncNames = "docking_score"
+
+        # Header used in results formatting
         self.resNames = "\tSMILES\tdocking_score\n"
 
         problem = chemicalProblem(objectiveFunctions, configs=configInsi)
@@ -50,29 +59,32 @@ class drd3(caseStudy):
         return problem, objectiveFuncNames, objectiveFunctions
 
     def parseResults(self):
+        # Load all repeated run result files and merge them
         parts = []
         for i in range(self.configs["repeats"]):
             import os
+
             if os.path.exists(self.results[i]):
                 part = pd.read_csv(self.results[i], sep=";", header=0, index_col=False)
                 parts.append(part)
+
         if parts:
             self.filteredResults = pd.concat(parts, ignore_index=True)
 
     def computeMetrics(self):
-        if hasattr(self, 'filteredResults'):
+        # Minimal placeholder: currently only reports number of collected molecules
+        if hasattr(self, "filteredResults"):
             print(f"\nDRD3 results: {len(self.filteredResults)} molecules collected")
         else:
             print("\nNo results to compute metrics.")
 
     def saveResults(self):
+        # Save merged results and configs to disk
         from molevogen.molevo.utils.loadModels import save_config_to_json
         import os
-        
+
         if not os.path.exists(self.configs["resultsPath"]):
             os.makedirs(self.configs["resultsPath"])
-            
-        self.filteredResults.to_csv(
-            self.configs["resultsPath"] + "allFiltered.csv", sep=";")
-        save_config_to_json(
-            self.configs, self.configs["resultsPath"] + "configs.json")
+
+        self.filteredResults.to_csv(self.configs["resultsPath"] + "allFiltered.csv", sep=";")
+        save_config_to_json(self.configs, self.configs["resultsPath"] + "configs.json")

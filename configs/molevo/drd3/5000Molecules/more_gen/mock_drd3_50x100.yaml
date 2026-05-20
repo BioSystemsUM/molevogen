@@ -1,0 +1,75 @@
+task: molevo
+
+# === Experiment Settings ===
+exp_name: mock_drd3_250px20g
+resultsPath: results/DRD3/mock_drd3_250px20g
+
+# === Generative Model  ===
+model: mosesVAE
+deepmolgen_results_dir: ../../deepmolgen/results/2026-04-07_08-53-25_guacamol_mosesVAE_SMILES
+checkpoint_epoch: 115
+dimensions: 128
+
+# === Evolutionary Algorithm ===
+case: drd3
+algorithm: GA
+multiObjective: false
+num_objectives: 1
+generations: 100
+repeats: 3
+
+# === EA Operators ===
+operators:
+  crossover:
+    type: OnePointCrossover # OnePointCrossover | TwoPointCrossover
+    probability: 0.75
+  mutation:
+    probability: 0.8 # MutationContainer trigger probability (chance any individual is mutated)
+    operators:
+      # One operator is picked at random per individual (weighted by probability).
+      # Remove entries or set probability: 0 to disable.
+      - type: SingleMutation # replaces exactly one random latent dim with a new value in bounds
+        probability: 1.0
+      - type: GaussianMutation # perturbs a fraction of dims with N(mean, std^2); clamps to bounds
+        probability: 1.0
+        rate: 0.1 # fraction of latent dims perturbed (0.1 = ~13/128 dims)
+        mean: 0.0 # noise center (0 = unbiased)
+        std: 1.0 # noise spread (higher = larger jumps)
+      # --- Additional mutation types (commented out; add to operators list to enable) ---
+      # - type: PolynomialMutation    # polynomial distribution; favours small steps, rare large ones
+      #   probability: 1.0
+      #   distribution_index: 20.0   # higher = smaller steps (20 is standard in NSGA-II literature)
+      # - type: UniformMutation       # adds uniform noise in [-perturbation/2, +perturbation/2] per dim
+      #   probability: 1.0
+      #   perturbation: 0.5           # max delta, scaled by variable range
+      # - type: NonUniformMutation    # like UniformMutation but perturbation shrinks over generations
+      #   probability: 1.0            # good for long runs: exploration early, exploitation late
+      #   perturbation: 0.5
+      #   max_iterations: 1000        # matches generations count; controls decay speed
+      # - type: LevyFlightMutation    # heavy-tailed: mostly tiny steps, occasional large jumps
+      #   probability: 1.0            # useful for escaping local optima
+      #   beta: 1.5                   # tail heaviness (1=Cauchy heavy, 2=Gaussian-like)
+      #   step_size: 0.01             # scale of the Lévy jump
+      # - type: SimpleRandomMutation  # per-dim: replaces value with random in bounds at probability rate
+      #   probability: 0.01           # applied independently to each dim (unlike SingleMutation)
+  selection:
+    # BinaryTournamentSelection — 2 random individuals compete; winner by objective value
+    # BinaryTournament2Selection — same but accepts a list of comparators (not config-friendly)
+    # RandomSelection            — zero selection pressure; equivalent to random search
+    # NaryRandomSolutionSelection — returns N random solutions (set num_solutions)
+    # RouletteWheelSelection     — fitness-proportional; unstable if scores aren't well-scaled
+    # BestSolutionSelection      — always picks the single best; causes premature convergence
+    # NOTE: selection is only used by GA/SA (single-objective); ignored by NSGA-II/SPEA2/NSGA-III
+    type: BinaryTournamentSelection
+
+# === Temperature ===
+temperature: 0.8
+
+# === Population ===
+init_pop_type: random
+init_pop_size: 50
+
+# === System Settings ===
+docker: false
+gpu: 1
+threads: 40
