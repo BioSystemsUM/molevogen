@@ -68,8 +68,17 @@ else:
 # Ensure configuration loaded successfully
 assert configs is not None, f"Failed to load configuration from {configPath}"
 
-print(configPath)
-print(configs)
+# --- Config summary ---
+print(f"\n{'='*60}")
+print(f"  Config : {configPath}")
+print(f"  Case   : {configs.get('case', '?')}")
+print(f"  Model  : {configs.get('model', '?')}   epoch={configs.get('checkpoint_epoch', '?')}")
+print(f"  Algo   : {configs.get('algorithm', '?')}   pop={configs.get('init_pop_size', '?')}   gens={configs.get('generations', '?')}")
+print(f"  MultiObj: {configs.get('multi_objective', False)}")
+print(f"  Repeats : {configs.get('repeats', '?')}")
+print(f"  GPU    : {configs.get('gpu', '?')}   threads={configs.get('threads', '?')}")
+print(f"  Temperature : {configs.get('temperature', '?')}")
+print(f"{'='*60}\n")
 
 os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
 os.environ["CUDA_VISIBLE_DEVICES"] = str(gpu)
