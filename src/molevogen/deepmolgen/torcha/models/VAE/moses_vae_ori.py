@@ -15,7 +15,8 @@ import random
 
 
 from rdkit import rdBase
-rdBase.DisableLog('rdApp.error')
+
+rdBase.DisableLog("rdApp.error")
 
 
 class mosesVAEori(mosesVAE):
@@ -26,14 +27,14 @@ class mosesVAEori(mosesVAE):
         def __init__(self, *args):
             super(mosesVAEori.encoder, self).__init__(*args)
 
-            self.x_emb = nn.Embedding(
-                self.charSetLength, 30, self.notation.padInt)
+            self.x_emb = nn.Embedding(self.charSetLength, 30, self.notation.padInt)
 
             self.encoder_rnn = nn.GRU(
-                input_size=30, hidden_size=256, num_layers=1, batch_first=True, bidirectional=True)
+                input_size=30, hidden_size=256, num_layers=1, batch_first=True, bidirectional=True
+            )
 
-            self.mu = nn.Linear(256*2, 128)
-            self.logvar = nn.Linear(256*2, 128)
+            self.mu = nn.Linear(256 * 2, 128)
+            self.logvar = nn.Linear(256 * 2, 128)
 
         def forward(self, x):
 
@@ -51,7 +52,7 @@ class mosesVAEori(mosesVAE):
             logvar = self.logvar(h)
 
             # if self.training:
-            return mu + torch.randn_like(logvar) * torch.exp(0.5*logvar), mu, logvar
+            return mu + torch.randn_like(logvar) * torch.exp(0.5 * logvar), mu, logvar
             # else:
             #     return mu, logvar
 
@@ -59,11 +60,9 @@ class mosesVAEori(mosesVAE):
         def __init__(self, *args):
             super(mosesVAEori.decoder, self).__init__(*args)
 
-            self.x_emb = nn.Embedding(
-                self.charSetLength, 30, self.notation.padInt)
+            self.x_emb = nn.Embedding(self.charSetLength, 30, self.notation.padInt)
 
-            self.decoder_rnn = nn.GRU(
-                30 + 128, 512, num_layers=3, batch_first=True, dropout=0.5)
+            self.decoder_rnn = nn.GRU(30 + 128, 512, num_layers=3, batch_first=True, dropout=0.5)
 
             self.decoder_lat = nn.Linear(128, 512)
             self.decoder_fc = nn.Linear(512, self.charSetLength)
@@ -74,8 +73,7 @@ class mosesVAEori(mosesVAE):
 
             lengths = [len(i_x) for i_x in x]
 
-            x = nn.utils.rnn.pad_sequence(
-                x, batch_first=True, padding_value=self.notation.padInt)
+            x = nn.utils.rnn.pad_sequence(x, batch_first=True, padding_value=self.notation.padInt)
 
             x_emb = self.x_emb(x)
 
@@ -84,7 +82,8 @@ class mosesVAEori(mosesVAE):
             x_input = torch.cat([x_emb, z_0], dim=-1)
 
             x_input = torch.nn.utils.rnn.pack_padded_sequence(
-                x_input, lengths, batch_first=True, enforce_sorted=False)
+                x_input, lengths, batch_first=True, enforce_sorted=False
+            )
 
             if h_0 is None:
                 h = self.decoder_lat(z)
@@ -95,14 +94,20 @@ class mosesVAEori(mosesVAE):
             output, h = self.decoder_rnn(x_input, h)
 
             output, _ = torch.nn.utils.rnn.pad_packed_sequence(
-                output, batch_first=True, padding_value=self.notation.padInt)
+                output, batch_first=True, padding_value=self.notation.padInt
+            )
 
             y0 = self.decoder_fc(output)
 
             return y0.contiguous().view(z.size(0), -1, self.charSetLength), h
 
     def inputPrep(self, listStrings):
-        return [torch.from_numpy(self.notation.toIntVector([x.replace(self.notation.padToken, "")])[0]).long() for x in listStrings]
+        return [
+            torch.from_numpy(
+                self.notation.toIntVector([x.replace(self.notation.padToken, "")])[0]
+            ).long()
+            for x in listStrings
+        ]
 
     def collate(self, data):
         data.sort(key=len, reverse=True)
@@ -110,11 +115,13 @@ class mosesVAEori(mosesVAE):
 
     def _set_batch_size(self, n: int) -> None:
         """Set batchSize on self and sub-modules bypassing nn.Module typed __setattr__."""
-        object.__setattr__(self, 'batchSize', n)
-        object.__setattr__(self.modelEncoder, 'batchSize', n)
-        object.__setattr__(self.modelDecoder, 'batchSize', n)
+        object.__setattr__(self, "batchSize", n)
+        object.__setattr__(self.modelEncoder, "batchSize", n)
+        object.__setattr__(self.modelDecoder, "batchSize", n)
 
-    def epoch_train(self, training_generator, encoderOptimizer, decoderOptimizer, epoch=0, teacher_force=False):
+    def epoch_train(
+        self, training_generator, encoderOptimizer, decoderOptimizer, epoch=0, teacher_force=False
+    ):
 
         device = "cuda" if torch.cuda.is_available() else "cpu"
         self.modelEncoder.train()
@@ -122,17 +129,15 @@ class mosesVAEori(mosesVAE):
 
         if teacher_force:
             tf_anneal = smUtils.inverse_sigmoid(epoch)
-            print("\t\t\t\t\t\t\t\t\t\t\t\t\t\t\ttf_anneal:",
-                  np.round(tf_anneal, 3), end="\r")
+            print("\t\t\t\t\t\t\t\t\t\t\t\t\t\t\ttf_anneal:", np.round(tf_anneal, 3), end="\r")
 
         else:
             tf_anneal = -1  # No tf
 
         kl_anneal = smUtils.incremental(epoch)
 
-        b, sumRloss, sumKloss, sumTloss = [0]*4
+        b, sumRloss, sumKloss, sumTloss = [0] * 4
         for batch in training_generator:
-
             encoderOptimizer.zero_grad()
             decoderOptimizer.zero_grad()
 
@@ -145,15 +150,20 @@ class mosesVAEori(mosesVAE):
             recon_x, _ = self.modelDecoder(z, x=X)
 
             # Reconstruction loss
-            loss = F.cross_entropy(recon_x[:, :-1].contiguous().view(-1, recon_x.size(-1)),
-                                   nn.utils.rnn.pad_sequence(X, batch_first=True, padding_value=self.notation.padInt)[:, 1:].contiguous().view(-1))
+            loss = F.cross_entropy(
+                recon_x[:, :-1].contiguous().view(-1, recon_x.size(-1)),
+                nn.utils.rnn.pad_sequence(X, batch_first=True, padding_value=self.notation.padInt)[
+                    :, 1:
+                ]
+                .contiguous()
+                .view(-1),
+            )
 
             sumRloss += loss.detach().item()
             bceLoss = str(np.round(loss.detach().item(), 4))
 
             # Kullback–Leibler divergence loss
-            KLD = 0.5 * (logvar.exp() + mu ** 2 - 1 -
-                         logvar).sum(1).mean() * kl_anneal
+            KLD = 0.5 * (logvar.exp() + mu**2 - 1 - logvar).sum(1).mean() * kl_anneal
             sumKloss += KLD.detach().item() / kl_anneal
             kldLoss = str(np.round(KLD.detach().item(), 4))
 
@@ -173,9 +183,25 @@ class mosesVAEori(mosesVAE):
             encoderOptimizer.step()
             decoderOptimizer.step()
 
-            print(" "*100, end="\r")
-            print("\t\tBatch:", b, b+self.batchSize, "\tLoss:", np.round(loss.item(), 3), "\tBCE:", bceLoss, "\tKLD:", kldLoss, "/",
-                  str(np.round(KLD.detach().item()/kl_anneal, 4)), "\tkl_anneal:", np.round(kl_anneal, 4), "\t\t\t\t\t", " "*20, end="\r")
+            print(" " * 100, end="\r")
+            print(
+                "\t\tBatch:",
+                b,
+                b + self.batchSize,
+                "\tLoss:",
+                np.round(loss.item(), 3),
+                "\tBCE:",
+                bceLoss,
+                "\tKLD:",
+                kldLoss,
+                "/",
+                str(np.round(KLD.detach().item() / kl_anneal, 4)),
+                "\tkl_anneal:",
+                np.round(kl_anneal, 4),
+                "\t\t\t\t\t",
+                " " * 20,
+                end="\r",
+            )
             b += self.batchSize
 
         encoderOptimizer.zero_grad()
@@ -183,13 +209,15 @@ class mosesVAEori(mosesVAE):
         del loss, KLD, recon_x, z, mu, logvar, X, batch
         torch.cuda.empty_cache()
 
-        meanRloss = np.round(sumRloss / np.ceil(b/self.batchSize), 3)
-        meanTloss = np.round(sumTloss / np.ceil(b/self.batchSize), 3)
-        meanKloss = np.round(sumKloss / np.ceil(b/self.batchSize), 3)
+        meanRloss = np.round(sumRloss / np.ceil(b / self.batchSize), 3)
+        meanTloss = np.round(sumTloss / np.ceil(b / self.batchSize), 3)
+        meanKloss = np.round(sumKloss / np.ceil(b / self.batchSize), 3)
 
         return meanRloss, meanKloss, meanTloss
 
-    def epoch_eval(self, evaluate_generator, epoch=0, SMILES_eval="", eval_scheme=None, isFinalEpoch=False):
+    def epoch_eval(
+        self, evaluate_generator, epoch=0, SMILES_eval="", eval_scheme=None, isFinalEpoch=False
+    ):
 
         if eval_scheme is None:
             eval_scheme = []
@@ -201,7 +229,7 @@ class mosesVAEori(mosesVAE):
         self.modelEncoder.eval()
         self.modelDecoder.eval()
 
-        b, sumRloss, sumKloss, sumTloss = [0]*4
+        b, sumRloss, sumKloss, sumTloss = [0] * 4
         for batch in evaluate_generator:
             b += self.batchSize
 
@@ -220,8 +248,14 @@ class mosesVAEori(mosesVAE):
                 z, mu, logvar = self.modelEncoder(X)
                 recon_x, _ = self.modelDecoder(z, x=X)
 
-            loss = F.cross_entropy(recon_x[:, :-1].contiguous().view(-1, recon_x.size(-1)),
-                                   nn.utils.rnn.pad_sequence(X, batch_first=True, padding_value=self.notation.padInt)[:, 1:].contiguous().view(-1))
+            loss = F.cross_entropy(
+                recon_x[:, :-1].contiguous().view(-1, recon_x.size(-1)),
+                nn.utils.rnn.pad_sequence(X, batch_first=True, padding_value=self.notation.padInt)[
+                    :, 1:
+                ]
+                .contiguous()
+                .view(-1),
+            )
 
             sumRloss += loss.item()
 
@@ -237,20 +271,24 @@ class mosesVAEori(mosesVAE):
         del X
         torch.cuda.empty_cache()
 
-        losses["meanRloss"] = np.round(sumRloss / np.ceil(b/self.batchSize), 3)
-        losses["meanTloss"] = np.round(sumTloss / np.ceil(b/self.batchSize), 3)
-        losses["meanKloss"] = np.round(sumKloss / np.ceil(b/self.batchSize), 3)
+        losses["meanRloss"] = np.round(sumRloss / np.ceil(b / self.batchSize), 3)
+        losses["meanTloss"] = np.round(sumTloss / np.ceil(b / self.batchSize), 3)
+        losses["meanKloss"] = np.round(sumKloss / np.ceil(b / self.batchSize), 3)
+        self.lastValLoss = float(losses["meanTloss"])
 
         for extraMetric in eval_scheme:
             metricResults[extraMetric.name()] = extraMetric.eval(
-                epoch, self, SMILES_eval, isFinalEpoch=isFinalEpoch)
+                epoch, self, SMILES_eval, isFinalEpoch=isFinalEpoch
+            )
 
         return losses, metricResults
 
     def train(self, X_train, Y_train, X_eval=None, Y_eval=None, SMILES_eval=""):
 
         teacher_force = False
-        eval_scheme = self.config["trainConfigs"].get("metrics", self.config["trainConfigs"].get("eval_scheme", []))
+        eval_scheme = self.config["trainConfigs"].get(
+            "metrics", self.config["trainConfigs"].get("eval_scheme", [])
+        )
         learn_rate = 3 * 1e-4
         kl_anneal = self.config["trainConfigs"].get("latAnneal", True)
         epochs = self.config["trainConfigs"].get("epochs", 1)
@@ -261,58 +299,87 @@ class mosesVAEori(mosesVAE):
 
         # Data loaders
         training_generator = DataLoader(
-            X_train, batch_size=self.batchSize, shuffle=True, drop_last=True, collate_fn=self.collate)
+            X_train,
+            batch_size=self.batchSize,
+            shuffle=True,
+            drop_last=True,
+            collate_fn=self.collate,
+        )
         if X_eval is not None and Y_eval is not None:
             evaluate_generator = DataLoader(
-                X_eval, batch_size=self.batchSize, shuffle=False,  collate_fn=self.collate)
+                X_eval, batch_size=self.batchSize, shuffle=False, collate_fn=self.collate
+            )
 
         # Optimizers
-        encoderOptimizer = optim.Adam(
-            self.modelEncoder.parameters(), lr=learn_rate)
-        decoderOptimizer = optim.Adam(
-            self.modelDecoder.parameters(), lr=learn_rate)
+        encoderOptimizer = optim.Adam(self.modelEncoder.parameters(), lr=learn_rate)
+        decoderOptimizer = optim.Adam(self.modelDecoder.parameters(), lr=learn_rate)
 
         lr_enc_annealer = CosineAnnealingLRWithRestart(encoderOptimizer)
         lr_dec_annealer = CosineAnnealingLRWithRestart(decoderOptimizer)
 
         # Results
-        dicTrain = {"validation_loss": {"total": [], "recon": [], "KLD": []},
-                    "training_loss": {"total": [], "recon": [], "KLD": []}}
+        dicTrain = {
+            "validation_loss": {"total": [], "recon": [], "KLD": []},
+            "training_loss": {"total": [], "recon": [], "KLD": []},
+        }
 
-        dicEvals = {epoc: {} for epoc in range(1, epochs+1)}
+        dicEvals = {epoc: {} for epoc in range(1, epochs + 1)}
 
-        for epoch in range(1, epochs+1):
+        for epoch in range(1, epochs + 1):
             print("\tEpoch: ", epoch, "/", epochs, sep="", end="\n")
 
             ## Train ##
             meanRloss, meanKloss, meanTloss = self.epoch_train(
-                training_generator, encoderOptimizer, decoderOptimizer, epoch=epoch if kl_anneal else 0, teacher_force=teacher_force)
+                training_generator,
+                encoderOptimizer,
+                decoderOptimizer,
+                epoch=epoch if kl_anneal else 0,
+                teacher_force=teacher_force,
+            )
 
             dicTrain["training_loss"]["recon"].append(meanRloss)
             dicTrain["training_loss"]["KLD"].append(meanKloss)
             dicTrain["training_loss"]["total"].append(meanTloss)
 
-            lr = encoderOptimizer.param_groups[0]['lr']
+            lr = encoderOptimizer.param_groups[0]["lr"]
 
-            print("\n\t\tTrain:\tMean loss:", meanTloss, "\tBCE:", meanRloss, "KLD:", np.round(
-                meanKloss * smUtils.sigmoid(epoch), 3), "/", meanKloss, "LR:", np.round(lr, 5))
+            print(
+                "\n\t\tTrain:\tMean loss:",
+                meanTloss,
+                "\tBCE:",
+                meanRloss,
+                "KLD:",
+                np.round(meanKloss * smUtils.sigmoid(epoch), 3),
+                "/",
+                meanKloss,
+                "LR:",
+                np.round(lr, 5),
+            )
 
             ## Eval ##
             if X_eval is not None and Y_eval is not None:
                 print("\t\tEval:", end="\r")
 
                 losses, dicEvals[epoch] = self.epoch_eval(
-                    evaluate_generator, epoch=epoch, SMILES_eval=SMILES_eval,
-                    eval_scheme=eval_scheme, isFinalEpoch=(epoch == epochs))
+                    evaluate_generator,
+                    epoch=epoch,
+                    SMILES_eval=SMILES_eval,
+                    eval_scheme=eval_scheme,
+                    isFinalEpoch=(epoch == epochs),
+                )
 
-                dicTrain["validation_loss"]["recon"].append(
-                    losses["meanRloss"])
+                dicTrain["validation_loss"]["recon"].append(losses["meanRloss"])
                 dicTrain["validation_loss"]["KLD"].append(losses["meanKloss"])
-                dicTrain["validation_loss"]["total"].append(
-                    losses["meanTloss"])
+                dicTrain["validation_loss"]["total"].append(losses["meanTloss"])
 
-                print("\t\tEval: \tMean loss:",
-                      losses["meanTloss"], "\tBCE:", losses["meanRloss"], "KLD:", losses["meanKloss"])
+                print(
+                    "\t\tEval: \tMean loss:",
+                    losses["meanTloss"],
+                    "\tBCE:",
+                    losses["meanRloss"],
+                    "KLD:",
+                    losses["meanKloss"],
+                )
 
             lr_enc_annealer.step()
             lr_dec_annealer.step()
@@ -323,8 +390,7 @@ class mosesVAEori(mosesVAE):
     def perturbMols(self, data, noise=False, stds=None):
 
         if not isinstance(data, DataLoader):
-            data = DataLoader(data, batch_size=self.batchSize,
-                              collate_fn=self.collate)
+            data = DataLoader(data, batch_size=self.batchSize, collate_fn=self.collate)
         if stds is None:
             stds = [0.00, 0.01, 0.10, 0.20, 0.3, 0.4]
 
@@ -353,8 +419,9 @@ class mosesVAEori(mosesVAE):
                     z, _, _ = self.modelEncoder(X)
 
                 # perturb a latent point near the molecule by distance (std)
-                latent = z + torch.from_numpy(np.random.normal(
-                    loc=0.0, scale=std, size=(self.batchSize, 128))).float().to(device)
+                latent = z + torch.from_numpy(
+                    np.random.normal(loc=0.0, scale=std, size=(self.batchSize, 128))
+                ).float().to(device)
 
                 # convert to string
                 generSMILES[std].extend(self.generateMols(latents=latent))
@@ -373,7 +440,7 @@ class mosesVAEori(mosesVAE):
     def generateMols(self, quantity=0, outFile="", latents=None):
 
         if outFile:
-            with open(outFile, "w", encoding='utf-8') as f:
+            with open(outFile, "w", encoding="utf-8") as f:
                 pass
 
         if latents is not None:
@@ -382,31 +449,25 @@ class mosesVAEori(mosesVAE):
         device = "cuda" if torch.cuda.is_available() else "cpu"
 
         with torch.no_grad():
-
             b = 0
             generMol = []
             while b < quantity:
-
                 if latents is not None:
                     # load latent vectors suplied
-                    z_samp = latents[b:b+self.batchSize]
+                    z_samp = latents[b : b + self.batchSize]
                     z_samp = z_samp.to(device)
 
                 else:
                     # Create random latent point
-                    z_samp = torch.randn(
-                        self.batchSize, self.latentSize, device=device)
+                    z_samp = torch.randn(self.batchSize, self.latentSize, device=device)
 
                 # Initial values
                 h = None
-                w = torch.tensor(self.notation.startInt,
-                                 device="cuda").repeat(self.batchSize)
-                x = torch.tensor([self.notation.padInt],
-                                 device="cuda").repeat(self.batchSize, 100)
+                w = torch.tensor(self.notation.startInt, device="cuda").repeat(self.batchSize)
+                x = torch.tensor([self.notation.padInt], device="cuda").repeat(self.batchSize, 100)
                 x[:, 0] = self.notation.startInt
 
                 for i in range(100):
-
                     y, h = self.modelDecoder(z_samp, x=w.unsqueeze(-1), h_0=h)
                     y = F.softmax(y, dim=-1).squeeze(1)
 
@@ -417,11 +478,15 @@ class mosesVAEori(mosesVAE):
                 b += len(z_samp)
 
         generMol = self.notation.fromIntVector(generMol)
-        generMol = [smi.replace(self.notation.padToken, "").replace(
-            self.notation.startToken, "").split(self.notation.endToken)[0] for smi in generMol]
+        generMol = [
+            smi.replace(self.notation.padToken, "")
+            .replace(self.notation.startToken, "")
+            .split(self.notation.endToken)[0]
+            for smi in generMol
+        ]
 
         if outFile:
-            with open(outFile, "a", encoding='utf-8') as f:
+            with open(outFile, "a", encoding="utf-8") as f:
                 for mol in generMol:
                     f.write(mol + "\n")
 
@@ -460,8 +525,7 @@ class mosesVAEori(mosesVAE):
             h = decoder_lat(z)
             h = h.unsqueeze(0).repeat(decoder_rnn.num_layers, 1, 1)
             w = torch.tensor(bos, device="cuda").repeat(n_batch)
-            x = torch.tensor([pad], device="cuda").repeat(
-                n_batch, max_len)
+            x = torch.tensor([pad], device="cuda").repeat(n_batch, max_len)
             x[:, 0] = bos
 
             # Generating cycle

@@ -70,7 +70,7 @@ class torchRNN(baseModel):
         else:
             self.model = torch.load(modelDir)
 
-    def saveModel(self, modelDir, epoch=None):
+    def saveModel(self, modelDir, epoch=None, subdir="epoch_checkpoints"):
         from pathlib import Path
 
         # If epoch provided, save into epoch_N subfolder
@@ -78,7 +78,7 @@ class torchRNN(baseModel):
             p = Path(modelDir)
             base_dir = p.parent
             # store epoched checkpoints under epoch_checkpoints/
-            epoch_dir = base_dir / "epoch_checkpoints" / f"epoch_{epoch}"
+            epoch_dir = base_dir / subdir / f"epoch_{epoch}"
             epoch_dir.mkdir(parents=True, exist_ok=True)
             target = epoch_dir / p.name
         else:
@@ -164,6 +164,7 @@ class torchRNN(baseModel):
             b += self.batchSize
 
         losses["meanLoss"] = np.round(sumLoss / np.ceil(b / self.batchSize), 3)
+        self.lastValLoss = float(losses["meanLoss"])
 
         for extraMetric in eval_scheme:
             metricResults[extraMetric.name()] = extraMetric.eval(

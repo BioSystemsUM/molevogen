@@ -163,7 +163,7 @@ class torchVAE(torchAE):
     def getModel(self):
         return self.modelEncoder, self.modelDecoder
 
-    def saveModel(self, modelDir, epoch=None):
+    def saveModel(self, modelDir, epoch=None, subdir="epoch_checkpoints"):
         from pathlib import Path
         import json
 
@@ -173,7 +173,7 @@ class torchVAE(torchAE):
                 Path(modelDir).parent if isinstance(modelDir, str) else Path(modelDir[0]).parent
             )
             # store epoched checkpoints under an `epoch_checkpoints/` folder
-            epoch_dir = base_dir / "epoch_checkpoints" / f"epoch_{epoch}"
+            epoch_dir = base_dir / subdir / f"epoch_{epoch}"
             epoch_dir.mkdir(parents=True, exist_ok=True)
             if isinstance(modelDir, str):
                 encodDir = epoch_dir / (
@@ -388,6 +388,7 @@ class torchVAE(torchAE):
         losses["meanRloss"] = np.round(sumRloss / np.ceil(b / self.batchSize), 3)
         losses["meanTloss"] = np.round(sumTloss / np.ceil(b / self.batchSize), 3)
         losses["meanKloss"] = np.round(sumKloss / np.ceil(b / self.batchSize), 3)
+        self.lastValLoss = float(losses["meanTloss"])
 
         for extraMetric in eval_scheme:
             metricResults[extraMetric.name()] = extraMetric.eval(

@@ -1,0 +1,29 @@
+# Example: periodic checkpoints AND best-validation-loss checkpoint
+# Every 5 epochs -> <results>/epoch_checkpoints/epoch_N/
+# Best val loss  -> <results>/best_checkpoint/epoch_N/ (single folder, replaced on improvement)
+task: mainTrain
+
+model: mosesVAE
+notation: SELFIESnotation
+
+preprocessing:
+  padding: true
+  canonicalize: true
+  remove_stereochemistry: false
+  filter_invalid: true
+
+dataset: guacamol
+trainPath: data/guacamol/guacamol_train.smi
+validationPath: data/guacamol/guacamol_test.smi
+
+trainConfigs:
+  metrics:
+    - samplingMetric: 10
+    - checkpointSave: { epochTrigger: 5, best: true }
+  epochs: 50
+  batchSize: 512
+  learn_rate: 0.0003
+
+gpu: 0
+threads: 8
+docker: false

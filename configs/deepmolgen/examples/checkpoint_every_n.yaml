@@ -1,0 +1,31 @@
+# Example: periodic checkpoints only (every 5 epochs)
+# Saved to <results>/epoch_checkpoints/epoch_N/
+task: mainTrain
+
+model: mosesVAE
+notation: SELFIESnotation
+
+preprocessing:
+  padding: true
+  canonicalize: true
+  remove_stereochemistry: false
+  filter_invalid: true
+
+dataset: guacamol
+trainPath: data/guacamol/guacamol_train.smi
+validationPath: data/guacamol/guacamol_test.smi
+
+trainConfigs:
+  metrics:
+    - samplingMetric: 10
+    # Shorthand: {checkpointSave: N} == every N epochs
+    - checkpointSave: 5
+    # Equivalent explicit form:
+    # - checkpointSave: { epochTrigger: 5 }
+  epochs: 50
+  batchSize: 512
+  learn_rate: 0.0003
+
+gpu: 0
+threads: 8
+docker: false

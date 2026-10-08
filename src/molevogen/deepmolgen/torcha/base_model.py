@@ -22,6 +22,7 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
         self.modelEncoder: Any = None
         self.modelDecoder: Any = None
         self.latentSize: int = 16  # Default value, subclasses should override
+        self.lastValLoss: Optional[float] = None  # set by epoch_eval; read by checkpointSave
 
     def getShape(self):
         return self.batchSize, self.strLength, self.charSetLength
@@ -158,7 +159,7 @@ class baseModel(nn.Module):  # Explicitly inherit from nn.Module
         if orig_batch_size is not None:
             self.modelDecoder.batchSize = orig_batch_size
 
-    def saveModel(self, modelDir, epoch=None):
+    def saveModel(self, modelDir, epoch=None, subdir="epoch_checkpoints"):
         raise NotImplementedError
 
     def inputPrep(self, listStrings):

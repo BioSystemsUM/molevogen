@@ -12,14 +12,14 @@
 # ~1 million drug-like molecules from ZINC as a "non-NP background"
 #
 # peter ertl, august 2015
-#
 
-from rdkit import Chem
-from rdkit.Chem import rdMolDescriptors, rdFingerprintGenerator, RDConfig
-import sys, math, gzip, pickle
+
+from rdkit.Chem import rdFingerprintGenerator, RDConfig
+import gzip
+import math
+import pickle
 import os.path
 from collections import namedtuple
-import pandas as pd
 
 
 def readNPModel(filename='np_model/publicnp.model.gz'):
@@ -76,8 +76,10 @@ def processMols(fscore, suppl):
     listScores = []
     for mol in suppl:
         
-        if mol is None: listScores.append(-5.0)
-        else: listScores.append( scoreMol(mol, fscore) )
+        if mol is None:
+            listScores.append(-5.0)
+        else:
+            listScores.append( scoreMol(mol, fscore) )
            
     return listScores
 
