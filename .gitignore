@@ -94,6 +94,13 @@ data/test/**/*.csv
 *.pkl
 *.pickle
 
+# Input of the sweetness transfer-learning runs. Small enough to version, and
+# the configs under configs/deepmolgen/sweet26/tfl/ cannot run without it.
+# The directory itself has to be re-included first, because git does not
+# descend into an excluded directory to apply an exception inside it.
+!data/sweetners26/
+!data/sweetners26/sweet26_clean_positives.smi
+
 # Results and outputs (keep folder structure but ignore content)
 **/results/**
 !**/results/.gitkeep
@@ -101,6 +108,8 @@ data/test/**/*.csv
 **/runs/
 **/logs/
 *.log
+# Rotated logs, named deepmol.log.<date> and the like, which *.log misses.
+*.log.*
 **/checkpoints/
 **/saved_models/
 
@@ -185,3 +194,21 @@ src/molevogen/molevo/visualization/vmObject-apollo
 #post hoc analysis 
 misc/DRD3_post_processing_analysis/visualisation
 misc/DRD3_post_processing_analysis/m1_score/m1_scores_results_perRun
+
+# Sweetener analyses kept out of git. Only the analysis that went into the
+# dissertation is versioned; these two are post-dissertation work and the
+# train/test leakage investigation.
+misc/Sweetners_2026_Analysis/leakage_check/
+misc/Sweetners_2026_Analysis/post_dissertation_analysis/
+
+# Figures rendered by the sweetener notebooks. The notebooks regenerate them,
+# so the images themselves are not versioned.
+misc/Sweetners_2026_Analysis/*/figures/
+
+# AutoML configuration for the stereochemistry-aware variant of the sweetness
+# dataset, which belongs to the same post-dissertation work.
+configs/deepmolgen/sweet26/predictor/automl/automl_similarity02_stereo.yaml
+
+# Voting-ensemble experiments over the sweetness models, kept locally. The
+# dissertation reports the single selected pipeline, not an ensemble.
+src/molevogen/molevo/predictiveModels/sweet2026/ensemble/

@@ -1,0 +1,97 @@
+# Transfer learning of the GuacaMol-pretrained VAE onto sweeteners, in SMILES.
+task: mainTFL
+
+# === Pretrained model ===
+# checkpoint_115 is the epoch where the validation total loss reaches its
+# plateau, and the same run the sweetener EA configs build on.
+model: mosesVAE
+notation: SMILESnotation
+timetrained: 2026-04-07_08-53-25_guacamol_mosesVAE_SMILES
+name: checkpoint_115
+
+# === Fine-tuning data ===
+# Raw SMILES, not a *_padded.smi file. A padded file is already tokenized as
+# "G...EAAAA", so RDKit parses zero molecules, preprocessing discards every
+# record and training aborts with "max() arg is an empty sequence". Padding is
+# applied by the training code, not stored in the input file.
+#
+# The file holds the positives of the curated 2026 sweetness dataset, which is
+# the same dataset sweetness26Metric was trained on, so the generator and the
+# evaluator share one chemical space. It contains 10271 molecules, all valid
+# under RDKit, of which 91.0% fit the strLength of 101 imposed by this
+# checkpoint; the remaining 928 are dropped at load time and the run reports
+# how many were kept. Removing stereochemistry during its construction
+# collapsed 22125 positives down to these 10271.
+#
+# Note when reporting results: the sweetness predictor saw most of these
+# molecules during its own training, so a VAE that memorizes its fine-tuning
+# set will score highly because the predictor recognizes the molecules rather
+# than because it predicts them. Novelty against this file has to be checked
+# before drawing conclusions from the sweetness readings.
+transferLearn:
+  - path: data/sweetners26/sweet26_clean_positives.smi
+  - epochs: 150
+
+# === Preprocessing of the fine-tuning data ===
+# The pretrained vocabulary of this checkpoint has 42 tokens and covers no
+# stereochemistry markers, so '@', '/' and '\' are unknown to the model.
+# remove_stereochemistry is nevertheless false here, which is the setting this
+# run is paired with; the SELFIES counterpart uses true.
+preprocessing:
+  filter_invalid: true
+  largest_fragment: false
+  canonicalize: true
+  remove_stereochemistry: false
+
+# === Training ===
+trainConfigs:
+  metrics:
+    - finetuneMetric: 1
+    - checkpointSave: 5
+    - molecularPropertiesDualEvery10
+    - chemicalSpaceTSNEEvery20
+    # Per-epoch valid, unique and novel fractions. Without this metric the
+    # generation quality section of the TfL report template has nothing to
+    # show, and it is the only measure of novelty against the fine-tuning set,
+    # which is what reveals whether the model is memorizing it. Logged every
+    # 10 epochs, aligned with sweetness26Metric.
+    - generationQualityMetric: 10
+    # sweetness26Metric, not the older sweetnessMetric. The older metric was
+    # written against an HTTP API that no longer exists and raises NameError on
+    # the first epoch. This one calls the AutoML winner on the cleaned dataset,
+    # a morgan + SVC pipeline selected under a similarity split at threshold
+    # 0.2, through predictiveModels/sweet2026/sweetness_predictor.py.
+    #
+    # It replaces the earlier atom_pair + RandomForest model, whose high test
+    # scores came from leakage: stereoisomers and salt forms of the same
+    # molecule fell on both sides of the split. Those weights were deleted.
+    # Sweetness readings logged by the 2026-10-29 transfer-learning run were
+    # produced with that earlier model and do not transfer to this one.
+    #
+    # The predictor does not require deepmol in this environment: when it
+    # cannot import deepmol it starts a worker using the python of the deepmol
+    # environment and keeps that worker alive between epochs, since importing
+    # deepmol costs about twelve seconds.
+    #
+    # Every 10 epochs gives five readings over the run, enough to see the
+    # distribution shift without paying for sampling often.
+    - sweetness26Metric:
+        epochTrigger: 10
+        sampleQuantity: 1024
+        # Featurization workers inside the predictor, kept at 4 so they do not
+        # compete with the thread count set below.
+        n_jobs: 4
+  teacher: false
+  latAnneal: false
+  # Requested batch size. Transfer learning lowers it to 64 automatically for
+  # datasets under 5000 molecules, which applies here.
+  batchSize: 128
+  # learn_rate is deliberately left unset, so the run follows the decreasing
+  # schedule built into the code, starting at 0.0005. Adjusting the weights
+  # gently is the point of fine-tuning.
+
+# === Hardware ===
+gpu: 2
+# Held at 8 threads so the run can share the machine with other jobs.
+threads: 8
+docker: false

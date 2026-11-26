@@ -34,7 +34,101 @@ def extract_run_data(pkl_path):
 
     return pd.DataFrame(rows)
 
-def plot_evolution(runs_dict, palette=None):
+def aggregate_best_score(run_obj):
+    """
+    Mean and std of the best score per generation across the replicates of a run.
+    Returns None if the run has no usable .pkl files.
+    """
+    config_runs = [df for df in (extract_run_data(p) for p in run_obj.pkl_evolution) if not df.empty]
+    if not config_runs:
+        return None
+    all_data = pd.concat(config_runs, ignore_index=True)
+    return all_data.groupby('generation')['best_score'].agg(['mean', 'std']).reset_index()
+
+def fit_ylim(ax, stats_list, margin=0.05, min_generation=None, reserve_bottom=0.0):
+    """
+    Limits the (inverted) y axis to the range spanned by mean ± std of the given
+    stats, plus a relative margin. Lower docking scores are better and go on top.
+    If min_generation is set, only generations >= min_generation define the range.
+    reserve_bottom is a fraction of the axes height kept free below the data (e.g. for a legend).
+    """
+    lows, highs = [], []
+    for stats in stats_list:
+        if min_generation is not None:
+            stats = stats[stats['generation'] >= min_generation]
+        std = stats['std'].fillna(0)
+        lows.append((stats['mean'] - std).min())
+        highs.append((stats['mean'] + std).max())
+    lo, hi = min(lows), max(highs)
+    pad = margin * (hi - lo)
+    span = (hi - lo + 2 * pad) / (1 - reserve_bottom)
+    ax.set_ylim(lo - pad + span, lo - pad)
+
+def plot_convergence_panel(runs_dict, styles, save_path=None, figsize=(3.3, 2.5),
+                           fontsize=8, legend_loc='lower right', min_generation=None,
+                           marker_step=None):
+    """
+    Single-panel convergence plot sized for half the text width of a 2x2 LaTeX figure.
+
+    styles maps a key of runs_dict to a dict with 'label', 'color' and 'linestyle';
+    only the runs listed in styles are plotted, in that order.
+    Aggregation is the same as plot_evolution (mean ± std across replicates).
+    """
+    rc = {
+        'font.size': fontsize, 'axes.labelsize': fontsize, 'axes.titlesize': fontsize,
+        'xtick.labelsize': fontsize, 'ytick.labelsize': fontsize, 'legend.fontsize': fontsize,
+        'axes.grid': True, 'grid.linestyle': '--', 'grid.alpha': 0.5, 'grid.linewidth': 0.5,
+        'axes.edgecolor': '0.3', 'axes.linewidth': 0.6, 'axes.facecolor': 'white',
+        'figure.facecolor': 'white', 'xtick.direction': 'out', 'ytick.direction': 'out',
+        'xtick.major.size': 3, 'ytick.major.size': 3, 'xtick.bottom': True, 'ytick.left': True,
+        'pdf.fonttype': 42,
+    }
+    series = [(style, aggregate_best_score(runs_dict[name])) for name, style in styles.items()]
+    series = [(style, stats) for style, stats in series if stats is not None]
+    all_stats = [stats for _, stats in series]
+    # Long runs get a marker every few generations (same step for the whole panel) to stay legible
+    max_gen = max(len(stats) for stats in all_stats)
+    step = marker_step or (1 if max_gen <= 20 else round(max_gen / 20))
+    markevery = None if step == 1 else (step - 1, step)
+
+    with plt.rc_context(rc):
+        fig, ax = plt.subplots(figsize=figsize)
+
+        for style, stats in series:
+            std = stats['std'].fillna(0)
+
+            ax.plot(stats['generation'], stats['mean'], label=style['label'],
+                    color=style['color'], linestyle=style.get('linestyle', '-'),
+                    linewidth=1.2, marker='o', markersize=2.5, markevery=markevery)
+            ax.fill_between(stats['generation'], stats['mean'] - std, stats['mean'] + std,
+                            color=style['color'], alpha=0.15, linewidth=0)
+
+        ax.set_xlabel('Generation')
+        ax.set_ylabel('Mean best docking score')
+        # Round tick steps (…, 5, 10, 20, …) so ticks line up with the markers
+        ax.xaxis.set_major_locator(plt.MaxNLocator(integer=True, steps=[1, 2, 5, 10]))
+        # Same tick-label width in every panel, so the exported PDFs share one width
+        ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f'{y:.1f}'.replace('-', '−')))
+        # Use the whole figure width for the axes, so the legend fits and the PDF keeps ~figsize
+        fig.tight_layout(pad=0.2)
+        legend = ax.legend(loc=legend_loc, ncol=2, frameon=True, framealpha=0.9, edgecolor='0.8',
+                           handlelength=1.6, handletextpad=0.3, columnspacing=0.6,
+                           labelspacing=0.3, borderpad=0.3, borderaxespad=0.3)
+
+        # The two-column legend spans most of the panel width, so keep a band of the
+        # legend's height (plus a small gap) free below the data instead of covering curves
+        fig.canvas.draw()
+        legend_frac = legend.get_window_extent().transformed(ax.transAxes.inverted()).height
+        fit_ylim(ax, all_stats, min_generation=min_generation, reserve_bottom=legend_frac + 0.03)
+
+        # save_path may be a single path or a list of paths (e.g. the same panel as .pdf and .png)
+        save_paths = [save_path] if isinstance(save_path, str) else (save_path or [])
+        for path in save_paths:
+            fig.savefig(path, bbox_inches='tight', pad_inches=0.02, dpi=300)
+        plt.show()
+    return fig, ax
+
+def plot_evolution(runs_dict, palette=None, save_path=None):
     """
     Plots the evolution of docking scores across generations for multiple runs.
 
@@ -43,6 +137,7 @@ def plot_evolution(runs_dict, palette=None):
         - Standard deviation (shaded region)
 
     Also includes an inset plot zooming into the first N generations.
+    save_path may be a single path or a list of paths (e.g. .pdf and .png) to export the figure.
     """
     if palette is None:
         palette = [
@@ -122,4 +217,7 @@ def plot_evolution(runs_dict, palette=None):
 
 
     plt.tight_layout()
+    save_paths = [save_path] if isinstance(save_path, str) else (save_path or [])
+    for path in save_paths:
+        fig.savefig(path, bbox_inches='tight', dpi=300)
     plt.show()

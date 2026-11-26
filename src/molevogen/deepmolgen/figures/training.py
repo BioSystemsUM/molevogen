@@ -416,15 +416,18 @@ def plotFineTune(dicEvals):
             axe[1].plot(metrics[k], "-", zorder=3, lw=3, label=str(k))
 
     if "sweetness_eval" in dicEvals[1].keys():
-        values = []
+        # The metric only runs every epochTrigger epochs; other epochs hold None
+        epochs, media = [], []
         for i in range(1, len(dicEvals) + 1):
-            values.append(dicEvals[i]["sweetness_eval"])
-
-        values = np.array(values) * 100
-        media = [
-            values[i][values[i] != 0].mean() for i in range(values.shape[0])
-        ]  # only consider valid mols
-        axe[0].plot(media, "-", zorder=3, lw=3, label="sweeteners")
+            scores = dicEvals[i].get("sweetness_eval")
+            if scores is None:
+                continue
+            scores = np.asarray(scores, dtype=float) * 100
+            valid = scores[scores != 0]  # only consider valid mols
+            epochs.append(i - 1)  # x axis is 0-based, labelled as epoch + 1
+            media.append(valid.mean() if valid.size else np.nan)
+        if epochs:
+            axe[0].plot(epochs, media, "-o", zorder=3, lw=3, label="sweeteners")
     n_epochs = len(metrics["valid"])
     # Choose tick spacing to avoid crowding: ~10-15 ticks max
     if n_epochs <= 20:

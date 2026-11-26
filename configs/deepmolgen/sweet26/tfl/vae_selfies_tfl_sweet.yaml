@@ -1,0 +1,82 @@
+# Transfer learning of the GuacaMol-pretrained VAE onto sweeteners, in SELFIES.
+# Counterpart of vae_smiles_tfl_sweet.yaml, kept aligned with it so the two
+# notations can be compared.
+task: mainTFL
+
+# === Pretrained model ===
+# checkpoint_140 is the epoch where the validation total loss reaches its
+# plateau for this run.
+model: mosesVAE
+notation: SELFIESnotation
+timetrained: 2026-04-04_21-19-20_guacamol_mosesVAE_SELFIES
+name: checkpoint_140
+
+# === Fine-tuning data ===
+# Raw SMILES, not a *_padded.smi file. A padded file is already tokenized as
+# "G...EAAAA", so RDKit parses zero molecules, preprocessing discards every
+# record and training aborts with "max() arg is an empty sequence".
+#
+# The same file as the SMILES counterpart: the input is SMILES in both cases
+# and the conversion to SELFIES is handled by the model notation. It holds the
+# positives of the curated 2026 sweetness dataset, the same dataset
+# sweetness26Metric was trained on. Of its 10271 molecules all convert to
+# SELFIES and 92.0% fit the strLength of 109 imposed by this checkpoint; the
+# rest are dropped at load time and the run reports how many were kept.
+#
+# The caveat about novelty and memorization in the SMILES counterpart applies
+# here as well.
+transferLearn:
+  - path: data/sweetners26/sweet26_clean_positives.smi
+  - epochs: 150
+
+# === Preprocessing of the fine-tuning data ===
+# Stereochemistry is removed here, which is the setting this run is paired
+# with; the SMILES counterpart keeps it.
+preprocessing:
+  filter_invalid: true
+  largest_fragment: false
+  canonicalize: true
+  remove_stereochemistry: true
+
+# === Training ===
+trainConfigs:
+  metrics:
+    - finetuneMetric: 1
+    - checkpointSave: 5
+    - molecularPropertiesDualEvery10
+    - chemicalSpaceTSNEEvery20
+    # Per-epoch valid, unique and novel fractions. Without this metric the
+    # generation quality section of the TfL report template has nothing to
+    # show, and it is the only measure of novelty against the fine-tuning set,
+    # which is what reveals whether the model is memorizing it. Logged every
+    # 10 epochs, aligned with sweetness26Metric.
+    - generationQualityMetric: 10
+    # sweetness26Metric, not the older sweetnessMetric; see the comment in the
+    # SMILES counterpart. The older metric raises NameError on the first epoch,
+    # while this one calls the AutoML winner on the cleaned dataset, a
+    # morgan + SVC pipeline, through
+    # predictiveModels/sweet2026/sweetness_predictor.py, which starts its own
+    # worker in the deepmol environment when needed.
+    #
+    # It replaces the earlier atom_pair + RandomForest model, whose high test
+    # scores came from leakage; those weights were deleted. Sweetness readings
+    # logged by the 2026-10-29 transfer-learning run were produced with that
+    # earlier model and do not transfer to this one.
+    - sweetness26Metric:
+        epochTrigger: 10
+        sampleQuantity: 1024
+        n_jobs: 4
+  teacher: false
+  latAnneal: false
+  # Requested batch size. Transfer learning lowers it to 64 automatically for
+  # datasets under 5000 molecules, which applies here.
+  batchSize: 128
+  # learn_rate is deliberately left unset, so the run follows the decreasing
+  # schedule built into the code, starting at 0.0005.
+
+# === Hardware ===
+# A different GPU from the SMILES counterpart, so both runs can proceed
+# together.
+gpu: 3
+threads: 8
+docker: false

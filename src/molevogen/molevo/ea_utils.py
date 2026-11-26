@@ -155,12 +155,25 @@ def savePop(
     else:
         destFile = configs["resultsPath"] + "{:s}_FINAL_{:s}.csv".format(_mname, configs["time"])
 
+    # SO with AggregatedSum: one optimized objective plus per-component scores; keep both in the CSV
+    _first = final_pop[0] if len(final_pop) else None
+    _first_attrs = getattr(_first, "attributes", None) or {}
+    _first_objs = getattr(_first, "objectives", None)
+    if _first_objs is None:
+        _first_objs = getattr(_first, "fitness", None) or []
+    so_aggregate = (
+        _first is not None
+        and len(_first_objs) == 1
+        and len(_first_attrs.get("component_scores", [])) == len(objectiveFuncNames.split(";"))
+    )
+    header_names = objectiveFuncNames + (";weighted_score" if so_aggregate else "")
+
     with open(destFile, "w") as f:
         # Write header
         if complete_pop_flag:
-            f.write("SMILES;Generation;Evaluations;" + objectiveFuncNames + "\n")
+            f.write("SMILES;Generation;Evaluations;" + header_names + "\n")
         else:
-            f.write("SMILES;" + objectiveFuncNames + "\n")
+            f.write("SMILES;" + header_names + "\n")
 
         # Decode all latent vectors to SMILES in one batch (efficient!)
         listLatents = [
@@ -220,6 +233,8 @@ def savePop(
             if component_scores is not None and len(component_scores) == n_expected_cols:
                 # Use individual component scores for CSV columns
                 a = [str(float(s)) for s in component_scores]
+                if so_aggregate:
+                    a.append(str(float(stored_objectives[0])))
             else:
                 # Convert objectives to strings, reversing JMetal's internal negation
                 # JMetal negates maximization objectives (stores as -score); reverse that for output
@@ -284,6 +299,10 @@ def run_EA_pipeline(configs, objective):
 
     # Initialize Objectives
     problem, objectiveFuncNames, objectiveFunctions = objective(configs)
+
+    # Inject the already-loaded generative model so the problem doesn't reload it
+    if hasattr(problem, "gen_model"):
+        problem.gen_model = trained_gen_model
 
     # Initialize EA - pass model through factory
     ea = EA(
@@ -377,6 +396,7 @@ def run_EA_pipeline(configs, objective):
                     "generations": configs.get("generations", 3),
                     "algorithm": configs.get("algorithm", "NSGAIII"),
                     "model": configs.get("model", "unknown"),
+                    "seed": configs.get("run_seed"),
                 },
             }
 

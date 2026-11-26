@@ -1,119 +1,147 @@
 # MolEvoGen
 
-**Molecular Evolution and Generation Toolkit**
+Molecular Evolution and Generation Toolkit: a Python toolkit that combines deep
+generative models with multi-objective evolutionary algorithms for molecular
+generation, optimization and design.
 
-A comprehensive Python toolkit combining deep learning and evolutionary algorithms for molecular generation, optimization, and design. MolEvoGen integrates state-of-the-art generative models with multi-objective evolutionary strategies to explore chemical space efficiently.
+This branch holds two case studies built on the toolkit, described under
+[Case studies on this branch](#case-studies-on-this-branch).
 
-## 🔬 Features
+## Components
 
-### DeepMolGen - Deep Learning for Molecular Generation
+**DeepMolGen** covers the generative side: VAE, AAE and Seq2Seq
+autoencoders over SMILES, SELFIES and DeepSMILES, on a PyTorch 2.x backend
+with CUDA support, together with transfer learning onto a target domain and the
+usual generative metrics of validity, uniqueness, novelty, diversity and
+Fréchet ChemNet Distance.
 
-- **Multiple molecular representations**: SMILES, SELFIES, DeepSMILES
-- **Generative architectures**: VAE, AAE, Seq2Seq autoencoders
-- **PyTorch 2.x backend** with CUDA support
-- **Transfer learning** capabilities for domain adaptation
-- **Molecular metrics**: Validity, uniqueness, novelty, diversity, Fréchet ChemNet Distance (FCD)
+**MolEvo** covers the evolutionary side: multi-objective optimization with
+NSGA-II, NSGA-III and SPEA2, single-objective runs, and the integration of
+predictive models as objectives, so that a trained generator can be steered
+towards a measured property.
 
-### MolEvo - Evolutionary Optimization
-
-- **Multi-objective optimization** with NSGA-II, NSGA-III, SPEA2
-- **Evolutionary strategies**
-- **Hybrid approaches** combining generative models with evolutionary algorithms
-- **Predictive models integration** for property-guided generation
-
-## 📋 Requirements
+## Requirements
 
 - Python 3.11
-- CUDA-capable GPU (recommended, with CUDA 12.1+ drivers)
-- 8GB+ RAM (16GB+ recommended)
+- A CUDA-capable GPU is recommended, with CUDA 12.1 or later drivers
+- 8 GB of RAM, 16 GB or more recommended
 
-## 🚀 Installation
+## Installation
 
-### Development Installation
-
-**Note:** The included [`environment.yml`](environment.yml) is configured for development and will install the package in editable mode.
+[`environment.yml`](environment.yml) installs the dependencies and the package
+itself in editable mode, so changes to the source take effect without
+reinstalling.
 
 ```bash
-# Clone the repository
 git clone https://github.com/BioSystemsUM/EvoMolGen
 cd molevogen
-
-# Create the conda environment (installs all dependencies + package in editable mode)
 conda env create -f environment.yml
-
-# Activate the environment
 conda activate molevogen
-
-# Verify installation
-python --version
-python -c "import torch; print(f'PyTorch: {torch.__version__}, CUDA: {torch.cuda.is_available()}')"
-python -c "import rdkit; print(f'RDKit: {rdkit.__version__}')"
-python -c "from molevogen import deepmolgen, molevo; print('✓ MolEvoGen ready!')"
 ```
 
-**What is editable mode?**
-
-- Changes to source code are immediately available without reinstalling
-- Perfect for development and contributing to the project
-- Package is importable from anywhere: `from molevogen.deepmolgen import smUtils`
-
-**GPU Support:** Ensure your NVIDIA drivers support CUDA 12.1+
+To verify the installation:
 
 ```bash
-nvidia-smi  # Check CUDA version
+python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+python -c "from molevogen import deepmolgen, molevo; print('ready')"
 ```
 
-## 📁 Project Structure
+## Repository layout
 
-```
-molevogen/
-├── src/molevogen/          # Main package
-│   ├── deepmolgen/         # Deep learning models
-│   └── molevo/             # Evolutionary algorithms
-├── scripts/                # Executable scripts
-│   ├── deepmolgen/         # Training & evaluation scripts
-│   └── molevo/             # Optimization scripts
-├── examples/               # Jupyter notebooks & tutorials
-├── configs/                # Configuration files
-│   ├── moses_configs/      # MOSES benchmark configs
-│   └── tartarus_configs/   # Custom configs
-├── data/                   # Datasets (not tracked in git)
-├── tests/                  # Unit tests
-└── environment.yml         # Conda environment specification
+```text
+src/molevogen/
+  deepmolgen/        generative models, training, metrics
+  molevo/            evolutionary algorithms, case studies, predictive models
+scripts/
+  deepmolgen/        training and evaluation entry points
+  molevo/            optimization entry points
+configs/             run configurations, one directory per study
+misc/                post-processing analyses and figures
+benchmark_drd3/      standalone DRD3 docking benchmark
+tests/               unit tests
+data/                datasets, not versioned
 ```
 
-## 🧬 Molecular Representations
+## Case studies on this branch
 
-MolEvoGen supports multiple molecular string representations:
+Two case studies live here. Both follow the same shape: a generator is
+pre-trained on GuacaMol, optionally fine-tuned on the domain, and then driven
+by an evolutionary algorithm against one or more objectives, after which the
+results are analysed in a notebook.
 
-- **SMILES**: Simplified Molecular Input Line Entry System
-- **SELFIES**: SELF-referencIng Embedded Strings (robust, guaranteed valid)
-- **DeepSMILES**: SMILES variant optimized for deep learning
+### DRD3 docking
 
+Multi-objective optimization against a docking score for the dopamine D3
+receptor, using the TDC DRD3 oracle.
 
-## 🤝 Contributing
+| Path | Contents |
+| --- | --- |
+| [`benchmark_drd3/`](benchmark_drd3/) | the benchmark itself: docking through the TDC oracle, physicochemical analysis and benchmark metrics, with its own environment files and [README](benchmark_drd3/README.md) |
+| [`configs/molevo/drd3/`](configs/molevo/drd3/) | EA configurations, grouped by the number of molecules evaluated, plus a `newConfigs/` set varying crossover and mutation |
+| [`misc/DRD3_post_processing_analysis/`](misc/DRD3_post_processing_analysis/) | loading, metrics and plotting for the finished runs; `m1_score/` scores the survivors through an external API |
 
-This is currently a private research project. For collaborators:
+The benchmark needs two separate conda environments, because the docking
+oracle and the generative stack have conflicting dependencies. See the
+benchmark's own README.
 
-1. Create a new branch for your feature
-2. Make your changes
-3. Run tests and ensure code quality
-4. Submit a pull request
+### Sweetener design
 
-## 📄 License
+Multi-objective optimization of sweetness and molecular quality, with a
+sweetness classifier trained for the purpose acting as one of the two
+objectives.
 
-BSD 2-Clause License. See [LICENSE](LICENSE).
+| Path | Contents |
+| --- | --- |
+| [`src/molevogen/molevo/predictiveModels/sweet2026/`](src/molevogen/molevo/predictiveModels/sweet2026/) | the sweetness model: `build_dataset.py` curates the dataset, `sweet_model_pipeline.py` trains, `automl/` searches featurizer and model pairs with Optuna, and `sweetness_predictor.py` serves P(sweet) to everything else |
+| [`configs/deepmolgen/sweet26/predictor/automl/parallel/`](configs/deepmolgen/sweet26/predictor/automl/parallel/) | the twelve AutoML runs, one per featurizer and model pair over morgan, maccs and atom_pair against logistic regression, random forest, SVC and XGBoost |
+| [`configs/deepmolgen/sweet26/tfl/`](configs/deepmolgen/sweet26/tfl/) | transfer learning of the pre-trained VAE onto sweeteners, in SMILES and in SELFIES |
+| [`configs/molevo/sweet26/`](configs/molevo/sweet26/) | the four EA configurations: the pre-trained generator and the fine-tuned one, each in both notations |
+| [`src/molevogen/molevo/caseStudies/sweet26.py`](src/molevogen/molevo/caseStudies/sweet26.py) | the case study, defining the two objectives and the quality aggregate |
+| [`misc/Sweetners_2026_Analysis/`](misc/Sweetners_2026_Analysis/) | the analyses and their figures: `automl/` compares the candidate models, `generative_analysis/` evaluates the EA runs, and `posthoc_analysis/` filters and ranks the generated molecules |
 
-## 🙏 Acknowledgments
+The dataset is curated from a merge of FooDB with gold-standard taste data.
+`build_dataset.py` canonicalizes without stereochemistry, discards molecules
+whose label is contradicted elsewhere in the sources, and keeps one record per
+molecule. The selected model is a Morgan fingerprint with an SVC, chosen by
+validation F1 under a similarity split, so that the test set is structurally
+distinct from the training set rather than merely disjoint.
 
-MolEvoGen builds upon several excellent libraries and research:
+Two objectives are maximized: `probSweet`, the classifier's P(sweet), and
+`MolQuality`, an aggregate of molecular weight range, large rings, chirality,
+logP and non-toxicity.
 
-Project origins: this work builds on research involving Tiago Sousa and João Correia, under the supervision of Vítor Pereira and Miguel Rocha, who continue to supervise this research line (Sousa et al., 2021, *Generative Deep Learning for Targeted Compound Design*, Journal of Chemical Information and Modeling, DOI: [10.1021/acs.jcim.0c01496](https://doi.org/10.1021/acs.jcim.0c01496); Sousa et al., 2021, *Combining Multi-objective Evolutionary Algorithms with Deep Generative Models Towards Focused Molecular Design*, DOI: [10.1007/978-3-030-72699-7_6](https://doi.org/10.1007/978-3-030-72699-7_6)).
+## Data availability
 
-- **RDKit**: Cheminformatics toolkit
-- **PyTorch**: Deep learning framework
-- **SELFIES**: Robust molecular representation ([Krenn et al., 2020](https://arxiv.org/abs/1905.13741))
-- **MOSES**: Molecular generation benchmark ([Polykovskiy et al., 2020](https://arxiv.org/abs/1811.12823))
-- **JMetalPy**: Multi-objective optimization framework
+The `data/` directory is not versioned, with one exception: the input of the
+sweetness transfer-learning runs,
+`data/sweetners26/sweet26_clean_positives.smi`, is small enough to include and
+the transfer-learning configurations cannot run without it.
 
-**Note**: This project is under active development. API and structure may change.
+The sweetness dataset is archived on Zenodo:
+[10.5281/zenodo.24564585](https://doi.org/10.5281/zenodo.24564585)
+
+The archive holds `merged_foodb_gold_sweetnessv3.csv`, the merged source
+dataset that `build_dataset.py` reads. Place it in `data/sweetners26/` and run
+the script to reproduce the curated dataset, the discarded label conflicts and
+the per-step record counts reported in the methods.
+
+## License
+
+BSD 2-Clause. See [LICENSE](LICENSE).
+
+## Acknowledgments
+
+This work builds on research involving Tiago Sousa and João Correia, under the
+supervision of Vítor Pereira and Miguel Rocha, who continue to supervise this
+research line:
+
+- Sousa et al., 2021, *Generative Deep Learning for Targeted Compound Design*,
+  Journal of Chemical Information and Modeling,
+  [10.1021/acs.jcim.0c01496](https://doi.org/10.1021/acs.jcim.0c01496)
+- Sousa et al., 2021, *Combining Multi-objective Evolutionary Algorithms with
+  Deep Generative Models Towards Focused Molecular Design*,
+  [10.1007/978-3-030-72699-7_6](https://doi.org/10.1007/978-3-030-72699-7_6)
+
+The toolkit relies on RDKit, PyTorch, JMetalPy, SELFIES
+([Krenn et al., 2020](https://arxiv.org/abs/1905.13741)) and the MOSES
+benchmark ([Polykovskiy et al., 2020](https://arxiv.org/abs/1811.12823)).

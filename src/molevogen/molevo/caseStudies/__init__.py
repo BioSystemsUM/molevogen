@@ -6,3 +6,4 @@ from .evolveMTB import evolveMTB
 from .evolveH37Rv import evolveH37Rv
 from .evolveDummy import evolveDummy
 from .drd3 import drd3
+from .sweet26 import sweet

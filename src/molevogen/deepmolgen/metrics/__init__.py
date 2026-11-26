@@ -67,6 +67,11 @@ from .chemical_space import (
 )
 from .biological import (
     sweetnessMetric,
+    sweetness26Metric,
+    sweetness26Every1,
+    sweetness26Every5,
+    sweetness26Every10,
+    sweetness26FinalOnly,
     mtbMetric,
     mtbEvery1,
     mtbEvery5,
@@ -140,6 +145,11 @@ __all__ = [
     "chemicalSpaceTSNEFinalOnly",
     # biological
     "sweetnessMetric",
+    "sweetness26Metric",
+    "sweetness26Every1",
+    "sweetness26Every5",
+    "sweetness26Every10",
+    "sweetness26FinalOnly",
     "mtbMetric",
     "mtbEvery1",
     "mtbEvery5",

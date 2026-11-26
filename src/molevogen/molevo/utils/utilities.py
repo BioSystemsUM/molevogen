@@ -9,6 +9,19 @@ from rdkit.Chem import rdDepictor
 from rdkit.Chem.Draw import rdMolDraw2D
 
 
+def set_global_seed(seed):
+    """Seed python, numpy, torch and (if already imported) tensorflow."""
+    import sys
+    from molevogen.deepmolgen import smUtils
+
+    random.seed(seed)
+    np.random.seed(seed)
+    smUtils.setSeed(seed)
+    tf = sys.modules.get("tensorflow")
+    if tf is not None:
+        tf.random.set_seed(seed)
+
+
 def dominance_test(solution1, solution2, maximize=True):
     """
     Testes Pareto dominance

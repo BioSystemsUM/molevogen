@@ -10,10 +10,10 @@ from rdkit import Chem
 
 from molevogen.molevo.ea_utils import run_EA_pipeline
 from molevogen.molevo.utils.loadModels import save_config_to_json
-from molevogen.molevo.utils.utilities import DrawMolsZoomed
+from molevogen.molevo.utils.utilities import DrawMolsZoomed, set_global_seed
 
 
-class caseStudy():
+class caseStudy:
     def __init__(self, configs):
         self.configs = copy.deepcopy(configs)
         self.name = None
@@ -26,10 +26,10 @@ class caseStudy():
         # Set GPU configuration if specified
         if "gpu" in configs:
             os.environ["CUDA_VISIBLE_DEVICES"] = str(configs["gpu"])
+            print(f"GPU Configuration: CUDA_VISIBLE_DEVICES = {configs['gpu']}")
             print(
-                f"GPU Configuration: CUDA_VISIBLE_DEVICES = {configs['gpu']}")
-            print(
-                f"Verification: Current CUDA_VISIBLE_DEVICES = {os.environ.get('CUDA_VISIBLE_DEVICES')}")
+                f"Verification: Current CUDA_VISIBLE_DEVICES = {os.environ.get('CUDA_VISIBLE_DEVICES')}"
+            )
         else:
             print("No GPU specified in config, using default CUDA device visibility")
 
@@ -42,9 +42,16 @@ class caseStudy():
         _m = self.configs["model"]
         _mname = (_m[0] if isinstance(_m, list) else str(_m)).replace("_prior", "")
         molevo_root = os.path.dirname(self.configs["basePath"].rstrip("/")) + "/"
-        self.configs["resultsPath"] = molevo_root + self.configs["resultsPath"] + \
-            self.configs["time"] + "_" + self.name + \
-            "_" + _mname + "/"
+        self.configs["resultsPath"] = (
+            molevo_root
+            + self.configs["resultsPath"]
+            + self.configs["time"]
+            + "_"
+            + self.name
+            + "_"
+            + _mname
+            + "/"
+        )
         os.makedirs(self.configs["resultsPath"], exist_ok=True)
 
     def repeatOptimization(self):
@@ -53,10 +60,19 @@ class caseStudy():
         startTime = self.configs["time"]
 
         for i in range(self.configs["repeats"]):
-            print('Model:', self.configs["model"])
-            print('Case Study: ', self.name, '\t iteration: ', i +
-                  1, '\t in ', self.configs["repeats"])
-            self.configs["time"] = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
+            print("Model:", self.configs["model"])
+            print(
+                "Case Study: ",
+                self.name,
+                "\t iteration: ",
+                i + 1,
+                "\t in ",
+                self.configs["repeats"],
+            )
+            self.configs["time"] = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+            self.configs["run_seed"] = int(self.configs.get("seed", 42)) + i
+            set_global_seed(self.configs["run_seed"])
+            print(f"Seed: {self.configs['run_seed']}")
             destFile = run_EA_pipeline(self.configs, self.objective)
             self.results.append(destFile)
 
@@ -75,7 +91,7 @@ class caseStudy():
         self.resTuple.sort(key=lambda tup: tup[0][0], reverse=True)
 
     def saveResults(self):
-        with open(self.configs["resultsPath"]+"results.txt", 'w') as f:
+        with open(self.configs["resultsPath"] + "results.txt", "w") as f:
             f.write(str(self.mean) + " +/- " + str(self.std) + "\n\n")
             f.write(self.resNames)
             for i in range(self.configs["repeats"]):
@@ -83,24 +99,28 @@ class caseStudy():
                     f.write("\t" + str(round(score, 5)))
                 f.write("\t" + str(self.resTuple[i][1]) + "\n")
 
-        listMols = [Chem.MolFromSmiles(str(ith_smi))
-                    for ith_smi in list(zip(*self.resTuple))[1]]
-        legends = [" ".join([str(round(score, 3)) for score in scores])
-                   for scores in list(zip(*self.resTuple))[0]]
+        listMols = [Chem.MolFromSmiles(str(ith_smi)) for ith_smi in list(zip(*self.resTuple))[1]]
+        legends = [
+            " ".join([str(round(score, 3)) for score in scores])
+            for scores in list(zip(*self.resTuple))[0]
+        ]
 
         if len(listMols) > 100:
             for batch in range(0, len(listMols), 100):
-                img = DrawMolsZoomed(mols=listMols[batch:batch+100], molsPerRow=4, subImgSize=(
-                    250, 150), legends=legends[batch:batch+100])
-                img.save(self.configs["resultsPath"] +
-                         "bestIMG_part_" + str(int(batch/100)) + ".bmp")
+                img = DrawMolsZoomed(
+                    mols=listMols[batch : batch + 100],
+                    molsPerRow=4,
+                    subImgSize=(250, 150),
+                    legends=legends[batch : batch + 100],
+                )
+                img.save(
+                    self.configs["resultsPath"] + "bestIMG_part_" + str(int(batch / 100)) + ".bmp"
+                )
 
-        img = DrawMolsZoomed(mols=listMols, molsPerRow=4,
-                             subImgSize=(250, 150), legends=legends)
+        img = DrawMolsZoomed(mols=listMols, molsPerRow=4, subImgSize=(250, 150), legends=legends)
         img.save(self.configs["resultsPath"] + "bestIMG.bmp")
 
-        save_config_to_json(
-            self.configs, self.configs["resultsPath"]+"configs.json")
+        save_config_to_json(self.configs, self.configs["resultsPath"] + "configs.json")
         self.configs["resultsPath"] = self.origResultsPath
 
     def run_case(self):

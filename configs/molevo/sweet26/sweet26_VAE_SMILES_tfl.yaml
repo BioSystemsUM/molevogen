@@ -1,0 +1,105 @@
+# Sweetener design with two objectives, using a VAE over SMILES fine-tuned on
+# sweeteners.
+#
+# Counterpart of sweet26_VAE_SMILES_prior.yaml, identical except for the
+# generative model. Here the EA starts from a latent space already biased
+# towards sweeteners instead of the general GuacaMol space.
+task: molevo
+
+# === Experiment settings ===
+exp_name: sweet26_VAE_SMILES_TFL
+resultsPath: results/sweet26/VAE_SMILES_TFL/
+
+# === Generative model, fine-tuned on sweeteners ===
+# These weights are the GuacaMol prior continued for 150 epochs on the 9343
+# sweet26 positives, which is the origin of the results folder name. The
+# fine-tuning run saved a checkpoint every 5 epochs.
+model: mosesVAE
+deepmolgen_results_dir: ../../deepmolgen/results/2026-04-07_08-53-25_guacamol_mosesVAE_SMILES_tfl_2026-10-30_15-19-34_sweet26_clean_positives
+checkpoint_epoch: 70
+dimensions: 128
+
+# === Evolutionary algorithm ===
+# The `sweet` case in caseStudies/sweet26.py optimizes probSweet and
+# MolQuality, hence num_objectives: 2. MolQuality is itself an aggregated sum
+# over molecular weight, large rings, chirality, logP and toxicity, so those
+# components do not count as separate objectives.
+case: sweet
+algorithm: NSGAII
+multiObjective: true
+num_objectives: 2
+# The population is larger than in the DRD3 runs so that NSGA-II has enough
+# solutions to populate a Pareto front over two objectives.
+generations: 100
+repeats: 4
+
+# === Operators ===
+# Taken from drd3_50Pop100Gen_HighMutation_Crossover.yaml, the best performing
+# configuration in the DRD3/TDC runs: top-10 docking of -13.48 and top-100 of
+# -13.01, against -12.68 and -12.54 for HighGaussianMut and -13.11 and -12.40
+# for the baseline, all at 50 individuals over 100 generations. Measured on the
+# *_COMPLETE_*.csv files, excluding the value 10.0 that dockingTDC.py uses as
+# the worst fitness for a failed docking, where more negative means stronger
+# binding.
+#
+# Those runs were single-objective GA. The operators transfer, but the
+# improvement has not been demonstrated under NSGA-II, where the DRD3 NSGAii
+# configuration used a much lower mutation probability of 0.6.
+operators:
+  crossover:
+    type: OnePointCrossover
+    probability: 0.8
+  mutation:
+    probability: 0.9 # probability of an individual being mutated
+    operators:
+      # One operator is drawn at random per individual.
+      - type: SingleMutation # replaces one latent dimension with a new value
+        probability: 1.0
+      - type: GaussianMutation # perturbs a fraction of the dimensions with N(0,1)
+        probability: 1.0
+        rate: 0.1 # about 13 of the 128 dimensions
+        mean: 0.0
+        std: 1.0
+  selection:
+    # NSGA-II ignores this and selects by non-dominated sorting and crowding
+    # distance. It is declared so the configuration also works unchanged when
+    # the algorithm is switched to GA.
+    type: BinaryTournamentSelection
+
+# === Temperature ===
+# Matches the DRD3 runs the operators come from.
+temperature: 0.8
+
+# === Initial population ===
+init_pop_type: random
+init_pop_size: 500
+
+# === Sweetness model ===
+# Required. DEFAULT_CHECKPOINT in sweetnessDeepMol.py is deliberately None, so
+# that without these keys the run fails at the first evaluation instead of
+# silently optimizing against an arbitrary model.
+#
+# The checkpoint below is the morgan + SVC pipeline selected by the AutoML
+# search under a similarity split at threshold 0.2. It is the same predictor
+# used to monitor fine-tuning through sweetness26Metric, so the sweetness the
+# EA optimizes is on the same scale as the curves in the training report.
+#
+# sweetModelSubdir must name the pipeline folder rather than the run root,
+# because the AutoML search does not record a featurizer in the run config:
+# Optuna selects one per trial. See sweetnessDeepMol.py.
+sweetCheckpoint: 20261029_sim02_clean/20261029_202336_sweet_automl_sim02_par_morgan_SVC
+sweetModelSubdir: best_pipeline_morgan_SVC
+
+# sweetThreshold is left undefined on purpose. The EA optimizes the raw
+# probability, which provides a continuous gradient to climb instead of a step
+# at 0.5.
+sweetNJobs: 4
+
+# === Toxicity model ===
+toxModelWeightsPath: ../predictiveModels/tox21MultiDNNModel/modelMultiDNN_weights.h5
+toxModelJsonPath: ../predictiveModels/tox21MultiDNNModel/model.json
+
+# === System ===
+docker: false
+gpu: 4
+threads: 60

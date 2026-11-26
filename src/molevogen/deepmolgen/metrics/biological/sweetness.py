@@ -9,7 +9,7 @@ import requests
 from ..base import baseMetric
 from ...torcha.base_model import baseModel
 
-#from sweetness_api import predict
+# from sweetness_api import predict
 
 
 class sweetnessMetric(baseMetric):
