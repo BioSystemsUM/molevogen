@@ -57,7 +57,6 @@ scripts/
   molevo/            optimization entry points
 configs/             run configurations, one directory per study
 misc/                post-processing analyses and figures
-benchmark_drd3/      standalone DRD3 docking benchmark
 tests/               unit tests
 data/                datasets, not versioned
 ```
@@ -71,18 +70,21 @@ results are analysed in a notebook.
 
 ### DRD3 docking
 
-Multi-objective optimization against a docking score for the dopamine D3
-receptor, using the TDC DRD3 oracle.
+Single-objective optimization of a docking score against the dopamine D3
+receptor, minimized through the TDC DRD3 oracle.
 
 | Path | Contents |
 | --- | --- |
-| [`benchmark_drd3/`](benchmark_drd3/) | the benchmark itself: docking through the TDC oracle, physicochemical analysis and benchmark metrics, with its own environment files and [README](benchmark_drd3/README.md) |
+| [`src/molevogen/molevo/caseStudies/drd3.py`](src/molevogen/molevo/caseStudies/drd3.py) | the case study, which builds the problem around a single docking objective and parses the finished runs |
+| [`src/molevogen/molevo/optimization/evaluation/dockingTDC.py`](src/molevogen/molevo/optimization/evaluation/dockingTDC.py) | the objective itself, which scores a batch of SMILES through the TDC oracle |
 | [`configs/molevo/drd3/`](configs/molevo/drd3/) | EA configurations, grouped by the number of molecules evaluated, plus a `newConfigs/` set varying crossover and mutation |
 | [`misc/DRD3_post_processing_analysis/`](misc/DRD3_post_processing_analysis/) | loading, metrics and plotting for the finished runs; `m1_score/` scores the survivors through an external API |
 
-The benchmark needs two separate conda environments, because the docking
-oracle and the generative stack have conflicting dependencies. See the
-benchmark's own README.
+A separate benchmark exists alongside this case study, evaluating generative
+models against the TDC DRD3 docking benchmark on its own terms, with
+physicochemical analysis and benchmark metrics of its own. It carries its own
+conda environments, because the docking oracle and the generative stack have
+conflicting dependencies, and it is not versioned here.
 
 ### Sweetener design
 
